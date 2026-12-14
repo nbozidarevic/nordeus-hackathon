@@ -297,7 +297,7 @@ namespace Hackathon.GameObjects
         public bool fCollisionWithBarrack()
         {
 
-            Vector2 centarOka = absolutePosition + new Vector2(25, 33);
+            Vector2 eyeCenter = absolutePosition + new Vector2(25, 33);
 
             /*Rectangle plrect = new Rectangle((int)getCenter().X -25, (int)getCenter().Y -25, 50, 50);
             foreach(Barrack barrack in InGameScreen.barracks) {
@@ -306,7 +306,7 @@ namespace Hackathon.GameObjects
 
             foreach (Barrack barrack in InGameScreen.barracks)
             {
-                if ((barrack.getCenter() - centarOka).Length() < 135 ) return true;
+                if ((barrack.getCenter() - eyeCenter).Length() < 135 ) return true;
             }
 
             return false;
@@ -315,7 +315,7 @@ namespace Hackathon.GameObjects
         public bool fCollisionWithTower()
         {
 
-            Vector2 centarOka = absolutePosition + new Vector2(25, 33);
+            Vector2 eyeCenter = absolutePosition + new Vector2(25, 33);
 
             /*Rectangle plrect = new Rectangle((int)getCenter().X - 25, (int)getCenter().Y - 25, 50, 50);
             foreach (Tower tower in InGameScreen.towers)
@@ -325,7 +325,7 @@ namespace Hackathon.GameObjects
 
             foreach (Tower tower in InGameScreen.towers)
             {
-                if ( (tower.getCenter() - centarOka).Length() < 110 ) return true;
+                if ( (tower.getCenter() - eyeCenter).Length() < 110 ) return true;
             }
 
             return false;

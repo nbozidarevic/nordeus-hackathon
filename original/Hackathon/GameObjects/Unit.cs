@@ -138,7 +138,7 @@ namespace Hackathon.GameObjects
 
             Color[] colors = new Color[numOfPixels];
 
-            Vector2 raz = p.position - absolutePosition;
+            Vector2 offset = p.position - absolutePosition;
 
             p.texture.GetData<Color>(0, new Rectangle(0, 0, p.texture.Width, p.texture.Height), colors, 0, numOfPixels);
 
@@ -151,7 +151,7 @@ namespace Hackathon.GameObjects
                         return true;
                     }*/
 
-                    int px = x + (int)raz.X; int py = y + (int)raz.Y;
+                    int px = x + (int)offset.X; int py = y + (int)offset.Y;
 
                     if (px >= 0 && px < Height && py >= 0 && py < Width)
                     {

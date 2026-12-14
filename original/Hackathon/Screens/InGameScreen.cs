@@ -430,7 +430,7 @@ namespace Hackathon.Screens
                 lastClick = gameTime.TotalGameTime.TotalSeconds;
             }
 
-            // Go through lists and do shit
+            // Go through the lists and remove expired entries
             int n = projectiles.Count;
             int m = creeps.Count;
             int k = towers.Count;
