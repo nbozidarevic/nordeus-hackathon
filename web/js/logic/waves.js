@@ -1,0 +1,97 @@
+// Wave / spawn rules and building layouts ported from the original
+// Barrack.cs, Tower.cs and InGameScreen.InitializeBuildings.
+// Pure data + functions — no Phaser or DOM dependencies, covered by test/.
+import { MODES } from './modes.js';
+
+// --- Spawn rules (Barrack.cs) ---
+export const SPAWN_PER_WAVE = 7; // SpawnCreeps(7, center, 100)
+export const SPAWN_INTERVAL_S = 15.0; // fSpawnDelay
+export const SPAWN_RADIUS = 100; // scatter radius around the barrack center
+export const MAX_CREEPS = 100; // InGameScreen.MaxNumberOfCreeps
+
+// Round-robin spawn order: i % 3 → FourWay, Cloud, Blade (Barrack.SpawnCreeps).
+export const CREEP_TYPES = ['fourway', 'cloud', 'blade'];
+
+export function creepTypeFor(spawnIndex) {
+  return CREEP_TYPES[spawnIndex % CREEP_TYPES.length];
+}
+
+// Full composition of one spawn wave (default 7 creeps).
+export function waveComposition(count = SPAWN_PER_WAVE) {
+  return Array.from({ length: count }, (_, i) => creepTypeFor(i));
+}
+
+// A barrack only spawns while the global creep count is below the cap.
+export function shouldSpawn(creepCount) {
+  return creepCount < MAX_CREEPS;
+}
+
+// How many creeps a barrack may add without breaking the global cap.
+export function spawnableCount(creepCount, count = SPAWN_PER_WAVE) {
+  return Math.max(0, Math.min(count, MAX_CREEPS - creepCount));
+}
+
+// --- Tower tuning (Tower.cs) ---
+// NOTE: the `15` in `new Tower(..., 15)` is the animation FrameCount, not the
+// range — Tower.cs hardcodes Range = 300 and fires every 0.15s. Those are the
+// values ported here.
+export const TOWER_RANGE_PX = 300;
+export const TOWER_FIRE_INTERVAL_S = 0.15;
+export const TOWER_SHOT_RANGE_PX = 5000; // enemy tower projectiles (Tower.Fire)
+export const TOWER_SIZE = 160;
+export const TOWER_HP = 500; // default health param
+export const GUARDIAN_HP = 1500; // the 4 main ("glavni") towers
+
+// --- Barrack tuning (InGameScreen.InitializeBuildings) ---
+export const BARRACK_SIZE = 244;
+export const BARRACK_HP_QUEST = 500; // default health param
+export const MAIN_BARRACK_HP = 5000; // the quest "glavni" barracks
+
+// Positions are top-left corners in world px, exactly as in
+// InGameScreen.InitializeBuildings (arithmetic resolved).
+export const QUEST_TOWERS = [
+  { x: 1969, y: 2990, hp: TOWER_HP, guardian: false },
+  { x: 3345, y: 3897, hp: TOWER_HP, guardian: false },
+  { x: 3220, y: 275, hp: GUARDIAN_HP, guardian: true },
+  { x: 3380, y: 435, hp: GUARDIAN_HP, guardian: true },
+  { x: 3220, y: 595, hp: GUARDIAN_HP, guardian: true },
+  { x: 3060, y: 435, hp: GUARDIAN_HP, guardian: true },
+];
+
+export const QUEST_BARRACKS = [
+  { x: 1, y: 1, hp: BARRACK_HP_QUEST, main: false },
+  { x: 45, y: 3800, hp: BARRACK_HP_QUEST, main: false },
+  { x: 1673, y: 2265, hp: BARRACK_HP_QUEST, main: false },
+  { x: 3257, y: 1813, hp: BARRACK_HP_QUEST, main: false },
+  // Main barracks: original centers its texture on (3300, 515); the texture
+  // size is unknown here so it uses the standard barracks footprint.
+  { x: 3300 - BARRACK_SIZE / 2, y: 515 - BARRACK_SIZE / 2, hp: MAIN_BARRACK_HP, main: true },
+];
+
+// Rush: 8 barracks with the original 1000/2000 HP table.
+export const RUSH_BARRACKS = [
+  { x: 50, y: 50, hp: 2000, main: false },
+  { x: 1900, y: 50, hp: 1000, main: false },
+  { x: 3800, y: 50, hp: 2000, main: false },
+  { x: 50, y: 1900, hp: 1000, main: false },
+  { x: 3800, y: 1900, hp: 1000, main: false },
+  { x: 50, y: 3800, hp: 2000, main: false },
+  { x: 1900, y: 3800, hp: 1000, main: false },
+  { x: 3800, y: 3800, hp: 2000, main: false },
+];
+
+// Full building layout for a mode key ('quest' | 'rush'). Unknown keys fall
+// back to quest, mirroring modes.modeByKey. Returns fresh copies.
+export function layoutFor(modeKey) {
+  const mode = MODES[modeKey] ?? MODES.quest;
+  if (mode.key === 'rush') {
+    return {
+      towers: [],
+      barracks: RUSH_BARRACKS.map((b) => ({ ...b })),
+    };
+  }
+  return {
+    towers: QUEST_TOWERS.map((t) => ({ ...t })),
+    barracks: QUEST_BARRACKS.map((b) => ({ ...b })),
+  };
+}
