@@ -4,6 +4,7 @@
 
 import {
   BASE_SPEED_TICKS,
+  HEALTH_PER_LEVEL,
   STARTING_MONEY,
   baseDamageAt,
   bulletDamage,
@@ -51,6 +52,7 @@ export class Player {
 
     this.levelUpText = scene.add
       .text(x + 65, y + 15, 'LEVEL UP!!!', {
+        fontFamily: 'Inter, sans-serif',
         fontSize: '22px',
         color: '#ffffff',
         fontStyle: 'bold',
@@ -109,7 +111,7 @@ export class Player {
     if (this.cursors.left.isDown || this.wasd.A.isDown) dx -= 1;
     if (this.cursors.right.isDown || this.wasd.D.isDown) dx += 1;
     if (this.cursors.up.isDown || this.wasd.W.isDown) dy -= 1;
-    if (this.cursors.down.isDown || this.wasd.D.isDown) dy += 1;
+    if (this.cursors.down.isDown || this.wasd.S.isDown) dy += 1;
     if (dx !== 0 && dy !== 0) {
       dx *= Math.SQRT1_2; // 0.707 diagonal factor from Player.Update
       dy *= Math.SQRT1_2;
@@ -209,8 +211,9 @@ export class Player {
   levelUp() {
     this.level += 1;
     this.nextLevel = xpForNextLevel(this.level);
-    this.maxHealth = maxHealthAt(this.level);
-    this.health = Math.min(this.maxHealth, this.health + 29); // UpdateHP
+    // UpdateHP grows max HP by +29 (never recomputed: rush starts at 500).
+    this.maxHealth = this.maxHealth + HEALTH_PER_LEVEL;
+    this.health = Math.min(this.maxHealth, this.health + HEALTH_PER_LEVEL);
     this.levelUpText.setVisible(true);
     this.levelUpTimer = 0;
   }
