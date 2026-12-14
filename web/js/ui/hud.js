@@ -16,10 +16,11 @@ export class Hud {
     this.hpBack = pin(s.add.rectangle(16, 16, 260, 22, 0x0b0b0d).setOrigin(0, 0));
     this.hpFill = pin(s.add.rectangle(18, 18, 256, 18, 0x46c93a).setOrigin(0, 0));
     this.hpText = pin(
-      s.add.text(16, 42, '', { fontSize: '16px', color: '#f4f1ea' })
+      s.add.text(16, 42, '', { fontFamily: 'Inter, sans-serif', fontSize: '16px', color: '#f4f1ea' })
     );
     this.levelBadge = pin(
       s.add.text(290, 14, '', {
+        fontFamily: 'Inter, sans-serif',
         fontSize: '24px',
         color: '#f5b301',
         fontStyle: 'bold',
@@ -29,14 +30,14 @@ export class Hud {
     // Top-center: objective tracker.
     this.objective = pin(
       s.add
-        .text(640, 16, '', { fontSize: '22px', color: '#f4f1ea', fontStyle: 'bold' })
+        .text(640, 16, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f4f1ea', fontStyle: 'bold' })
         .setOrigin(0.5, 0)
     );
 
     // Top-right: money + minimap placeholder.
     this.moneyText = pin(
       s.add
-        .text(1264, 16, '', { fontSize: '22px', color: '#f5b301', fontStyle: 'bold' })
+        .text(1264, 16, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f5b301', fontStyle: 'bold' })
         .setOrigin(1, 0)
     );
     this.minimap = pin(s.add.rectangle(1264, 48, 140, 100, 0x12283f).setOrigin(1, 0));
@@ -47,7 +48,7 @@ export class Hud {
     this.xpFill = pin(s.add.rectangle(491, 687, 0, 12, 0x1e6fb8).setOrigin(0, 0));
     this.itemsText = pin(
       s.add
-        .text(640, 656, '', { fontSize: '18px', color: '#f4f1ea' })
+        .text(640, 656, '', { fontFamily: 'Inter, sans-serif', fontSize: '18px', color: '#f4f1ea' })
         .setOrigin(0.5, 0)
     );
 

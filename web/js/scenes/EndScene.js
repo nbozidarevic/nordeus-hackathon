@@ -27,14 +27,15 @@ export class EndScene extends Phaser.Scene {
 
     this.add
       .text(cx, 190, won ? 'VICTORY!' : 'GAME OVER', {
+        fontFamily: '"Archivo Black", sans-serif',
         fontSize: '96px',
         color: won ? '#46c93a' : '#c9333b',
-        fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
     this.add
       .text(cx, 270, `${this.mode === 'rush' ? 'RUSH' : 'QUEST'} MODE`, {
+        fontFamily: 'Inter, sans-serif',
         fontSize: '24px',
         color: '#f4f1ea',
       })
@@ -48,6 +49,7 @@ export class EndScene extends Phaser.Scene {
     ];
     this.add
       .text(cx, 400, lines, {
+        fontFamily: 'Inter, sans-serif',
         fontSize: '28px',
         color: '#f4f1ea',
         lineSpacing: 10,
@@ -56,6 +58,7 @@ export class EndScene extends Phaser.Scene {
 
     this.add
       .text(cx, 590, 'R / Space — retry      ·      Esc — menu', {
+        fontFamily: 'Inter, sans-serif',
         fontSize: '22px',
         color: '#f5b301',
       })

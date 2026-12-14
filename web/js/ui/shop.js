@@ -96,22 +96,23 @@ export class ShopPanel {
     bg.setStrokeStyle(3, 0xf5b301);
     const title = s.add
       .text(640, 130, 'SHOP  (B to close, 1-6 to buy)', {
+        fontFamily: '"Archivo Black", sans-serif',
         fontSize: '28px',
         color: '#f5b301',
-        fontStyle: 'bold',
       })
       .setOrigin(0.5);
     this.goldText = s.add
-      .text(640, 170, '', { fontSize: '22px', color: '#f4f1ea' })
+      .text(640, 170, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f4f1ea' })
       .setOrigin(0.5);
     this.message = s.add
-      .text(640, 570, '', { fontSize: '20px', color: '#f4f1ea' })
+      .text(640, 570, '', { fontFamily: 'Inter, sans-serif', fontSize: '20px', color: '#f4f1ea' })
       .setOrigin(0.5);
 
     this.container.add([bg, title, this.goldText, this.message]);
     this.rows = [];
     for (let i = 0; i < ITEMS.length; i++) {
       const row = s.add.text(360, 215 + i * 58, '', {
+        fontFamily: 'Inter, sans-serif',
         fontSize: '20px',
         color: '#f4f1ea',
         lineSpacing: 2,
