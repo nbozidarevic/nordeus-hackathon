@@ -1,0 +1,228 @@
+// Creeps. Port of Creep.cs + FourWayCreep.cs + CloudCreep.cs +
+// BladeCreep.cs: waypoint patrols (there-and-back), player chase, and
+// per-type attacks. Speeds convert px/frame @60fps to px/second.
+// Phaser is a global (loaded from vendor/phaser.min.js), never imported.
+
+import { CONTROL_POINTS, CONTROL_POINT_RADIUS, PATHS, pingPong } from '../logic/paths.js';
+import { DEFAULT_ENEMY_DAMAGE, DEFAULT_ENEMY_RANGE } from './projectiles.js';
+
+export const MAX_CREEPS = 100; // InGameScreen.MaxNumberOfCreeps
+export const CREEP_BASE_DAMAGE = 3; // Unit default; added to hits taken (Unit.hit)
+export const CREEP_HEALTH = 100; // Unit default
+export const CREEP_DROP_EXP = 73; // Unit default
+export const CREEP_DROP_MONEY = 93; // Unit default
+export const CREEP_AGGRO_RANGE = 500; // quest chase radius in Creep.Update
+export const CREEP_CONTACT_RANGE = 50; // fCollisionWithPlayer stops movement
+export const HEALTH_BAR_SECONDS = 5; // shouldDrawHealth window after a hit
+
+const PX_PER_SECOND_PER_FRAME_PX = 60; // original ran movement per frame @60fps
+
+// speed: px/frame from each creep's constructor. projSpeed: px/frame for its
+// shots, with the rush-mode value the original swaps in.
+export const CREEP_TYPES = {
+  fourway: {
+    texture: 'creep-fourway',
+    size: 50,
+    speed: 2,
+    range: 300,
+    fireDelay: 1.0,
+    projSpeed: 5,
+    rushProjSpeed: 2,
+    bullet: 'bullet-enemy',
+    aimed: false,
+  },
+  cloud: {
+    texture: 'creep-cloud',
+    size: 70,
+    speed: 2,
+    range: 550,
+    fireDelay: 0.5,
+    projSpeed: 5,
+    rushProjSpeed: 3,
+    bullet: 'bullet-cloud',
+    aimed: true,
+  },
+  blade: {
+    texture: 'creep-blade',
+    size: 100,
+    speed: 4,
+    range: 50, // Width/2 — melee reach
+    fireDelay: 0.25,
+    meleeDamage: 5,
+    aimed: false,
+  },
+};
+
+export class CreepManager {
+  constructor(scene, { projectiles, player = null, runState = null, rush = false } = {}) {
+    this.scene = scene;
+    this.projectiles = projectiles;
+    this.player = player;
+    this.runState = runState;
+    this.rush = rush;
+    this.group = scene.physics.add.group({ maxSize: MAX_CREEPS });
+    this.healthGfx = scene.add.graphics().setDepth(11);
+  }
+
+  setPlayer(player) {
+    this.player = player;
+  }
+
+  aliveCount() {
+    return this.group.countActive(true);
+  }
+
+  // The barracks agent calls this; honours the 100-creep cap by refusing.
+  spawn(type, x, y, pathIndex = 0) {
+    const cfg = CREEP_TYPES[type];
+    if (!cfg) return null;
+    const path = PATHS[pathIndex] ?? PATHS[0];
+    const creep = this.group.get(x, y, cfg.texture);
+    if (!creep) return null;
+    creep.setActive(true).setVisible(true);
+    creep.setTexture(cfg.texture);
+    creep.setDepth(6);
+    creep.setRotation(0);
+    if (creep.body) {
+      creep.body.setEnable(true);
+      creep.body.stop();
+      creep.body.setSize(cfg.size, cfg.size);
+      creep.body.setCollideWorldBounds(true);
+    }
+    creep.creepType = type;
+    creep.cfg = cfg;
+    creep.route = pingPong(path.nodes);
+    creep.nodeIndex = 0;
+    creep.health = CREEP_HEALTH;
+    creep.maxHealth = CREEP_HEALTH;
+    creep.fireTimer = Math.random() * cfg.fireDelay;
+    creep.lastHit = -100;
+    creep.creepRef = this;
+    return creep;
+  }
+
+  kill(creep) {
+    creep.body.stop();
+    this.group.killAndHide(creep);
+    creep.body.setEnable(false);
+  }
+
+  // Unit.hit quirk, kept 1:1: the victim's own base damage is added to the
+  // incoming shot. Returns true if the creep died.
+  takeHit(creep, damage, timeSeconds) {
+    creep.health -= damage + CREEP_BASE_DAMAGE;
+    creep.lastHit = timeSeconds;
+    if (creep.health <= 0) {
+      this.kill(creep);
+      this.player?.gainFromKill(CREEP_DROP_EXP, CREEP_DROP_MONEY);
+      return true;
+    }
+    return false;
+  }
+
+  update(_time, delta, timeSeconds) {
+    const dt = delta / 1000;
+    const player = this.player;
+    const px = player?.x ?? 0;
+    const py = player?.y ?? 0;
+    const playerAlive = player?.alive ?? false;
+
+    for (const creep of this.group.getChildren()) {
+      if (!creep.active) continue;
+      const cfg = creep.cfg;
+      const speed = cfg.speed * PX_PER_SECOND_PER_FRAME_PX;
+      const distToPlayer = Math.hypot(px - creep.x, py - creep.y);
+
+      // Attack.
+      creep.fireTimer += dt;
+      if (playerAlive && creep.fireTimer >= cfg.fireDelay && distToPlayer < cfg.range) {
+        creep.fireTimer = 0;
+        this.fire(creep, px, py);
+      }
+
+      // Move: rush creeps always chase; quest creeps chase within 500px,
+      // else walk their waypoint route. Contact with the player holds them.
+      if (!playerAlive || distToPlayer < CREEP_CONTACT_RANGE) {
+        creep.body.stop();
+      } else if (this.rush || distToPlayer < CREEP_AGGRO_RANGE) {
+        this.scene.physics.moveTo(creep, px, py, speed);
+      } else {
+        const pointId = creep.route[creep.nodeIndex];
+        const wp = CONTROL_POINTS[pointId];
+        if (Math.hypot(wp.x - creep.x, wp.y - creep.y) < CONTROL_POINT_RADIUS) {
+          creep.nodeIndex = (creep.nodeIndex + 1) % creep.route.length;
+        }
+        const next = CONTROL_POINTS[creep.route[creep.nodeIndex]];
+        this.scene.physics.moveTo(creep, next.x, next.y, speed);
+      }
+
+      if (creep.creepType === 'blade') creep.rotation += dt * 9; // spinning saw
+    }
+
+    this.drawHealthBars(timeSeconds);
+  }
+
+  fire(creep, px, py) {
+    const cfg = creep.cfg;
+    if (creep.creepType === 'blade') {
+      // BladeCreep.Fire deals 5 direct damage, bypassing Unit.hit.
+      if (this.player && dist(creep, px, py) < cfg.range) {
+        this.player.takeDirectDamage(cfg.meleeDamage, 'blade');
+      }
+      return;
+    }
+    if (!this.projectiles) return;
+    const projSpeed =
+      (this.rush ? cfg.rushProjSpeed : cfg.projSpeed) * PX_PER_SECOND_PER_FRAME_PX;
+    if (cfg.aimed) {
+      const dx = px - creep.x;
+      const dy = py - creep.y;
+      if (Math.hypot(dx, dy) < 0.1) return;
+      this.projectiles.fire({
+        x: creep.x,
+        y: creep.y,
+        angle: Math.atan2(dy, dx),
+        speed: projSpeed,
+        range: DEFAULT_ENEMY_RANGE,
+        damage: DEFAULT_ENEMY_DAMAGE,
+        isPlayer: false,
+        texture: cfg.bullet,
+      });
+    } else {
+      // FourWayCreep fires one shot along each cardinal axis.
+      for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        this.projectiles.fire({
+          x: creep.x,
+          y: creep.y,
+          angle,
+          speed: projSpeed,
+          range: DEFAULT_ENEMY_RANGE,
+          damage: DEFAULT_ENEMY_DAMAGE,
+          isPlayer: false,
+          texture: cfg.bullet,
+        });
+      }
+    }
+  }
+
+  drawHealthBars(nowSeconds) {
+    const gfx = this.healthGfx;
+    gfx.clear();
+    for (const creep of this.group.getChildren()) {
+      if (!creep.active) continue;
+      if (nowSeconds - creep.lastHit >= HEALTH_BAR_SECONDS) continue;
+      const w = creep.cfg.size;
+      const frac = Math.max(0, creep.health / creep.maxHealth);
+      const x = creep.x - w / 2;
+      const y = creep.y - creep.cfg.size / 2 - 10;
+      gfx.fillStyle(0x0b0b0d, 1);
+      gfx.fillRect(x, y, w, 7);
+      gfx.fillStyle(frac > 0.2 ? 0x46c93a : 0xc9333b, 1);
+      gfx.fillRect(x + 1, y + 1, (w - 2) * frac, 5);
+    }
+  }
+}
+
+function dist(creep, px, py) {
+  return Math.hypot(px - creep.x, py - creep.y);
+}

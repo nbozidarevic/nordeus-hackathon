@@ -1,0 +1,217 @@
+// Player ship. Port of Player.cs: WASD/arrows movement, mouse aim,
+// hold-to-fire, HP/XP/levels from progression.js plus shop.js bonuses.
+// Phaser is a global (loaded from vendor/phaser.min.js), never imported.
+
+import {
+  BASE_SPEED_TICKS,
+  STARTING_MONEY,
+  baseDamageAt,
+  bulletDamage,
+  fireInterval,
+  maxHealthAt,
+  rangeAt,
+  speedPxPerSecond,
+  xpForNextLevel,
+  xpGain,
+} from '../logic/progression.js';
+import { bonusOf, itemByKey } from '../logic/shop.js';
+
+// The original moves the bullet (5 + speed - 2) px per frame at 60fps.
+const PX_PER_SECOND_PER_FRAME_PX = 60;
+const MUZZLE_OFFSET = 33; // spawn shots a ship-length ahead, like Player.Fire
+const LEVEL_UP_SECONDS = 2.0;
+
+export class Player {
+  constructor(scene, x, y, { projectiles, runState, owned = [], maxHealth = null } = {}) {
+    this.scene = scene;
+    this.projectiles = projectiles;
+    this.runState = runState;
+    this.owned = [...owned];
+
+    this.level = 1;
+    this.experience = 0;
+    this.money = STARTING_MONEY;
+    this.nextLevel = xpForNextLevel(this.level);
+    this.maxHealth = maxHealth ?? maxHealthAt(this.level);
+    this.health = this.maxHealth;
+
+    this.sprite = scene.physics.add.sprite(x, y, 'player');
+    this.sprite.setDepth(10);
+    this.sprite.setCollideWorldBounds(true);
+    this.sprite.playerRef = this;
+
+    this.cursors = scene.input.keyboard.createCursorKeys();
+    this.wasd = scene.input.keyboard.addKeys('W,A,S,D');
+    this.fireTimer = 0;
+
+    // Floating health bar: black frame, red underlay, green fill.
+    this.barBg = scene.add.rectangle(x, y - 40, 52, 7, 0x0b0b0d).setDepth(11);
+    this.barRed = scene.add.rectangle(x, y - 40, 50, 5, 0xc9333b).setDepth(12);
+    this.barGreen = scene.add.rectangle(x, y - 40, 50, 5, 0x46c93a).setDepth(13);
+
+    this.levelUpText = scene.add
+      .text(x + 65, y + 15, 'LEVEL UP!!!', {
+        fontSize: '22px',
+        color: '#ffffff',
+        fontStyle: 'bold',
+      })
+      .setDepth(20)
+      .setVisible(false);
+    this.levelUpTimer = 0;
+  }
+
+  get alive() {
+    return this.health > 0;
+  }
+
+  get x() {
+    return this.sprite.x;
+  }
+
+  get y() {
+    return this.sprite.y;
+  }
+
+  speedTicks() {
+    return BASE_SPEED_TICKS + bonusOf(this.owned, 'speedIncrement');
+  }
+
+  fireDelay() {
+    return fireInterval(this.owned.map((k) => itemByKey(k)?.fireSpeedAmplify ?? 0));
+  }
+
+  shotRange() {
+    return rangeAt(this.level) + bonusOf(this.owned, 'range');
+  }
+
+  shotDamage() {
+    return bulletDamage(this.level, bonusOf(this.owned, 'dmgIncrement'));
+  }
+
+  shotSpeed() {
+    return (5 + this.speedTicks() - 2) * PX_PER_SECOND_PER_FRAME_PX;
+  }
+
+  // Bullet tier from Player.Fire: tier 2 at level 5, tier 3 at level 10 or
+  // with any bonus damage. Placeholders share one texture with a tint.
+  shotTier() {
+    if (this.level >= 10 || bonusOf(this.owned, 'dmgIncrement') > 0) return 3;
+    if (this.level >= 5) return 2;
+    return 1;
+  }
+
+  update(_time, delta) {
+    if (!this.alive) return;
+    const dt = delta / 1000;
+
+    let dx = 0;
+    let dy = 0;
+    if (this.cursors.left.isDown || this.wasd.A.isDown) dx -= 1;
+    if (this.cursors.right.isDown || this.wasd.D.isDown) dx += 1;
+    if (this.cursors.up.isDown || this.wasd.W.isDown) dy -= 1;
+    if (this.cursors.down.isDown || this.wasd.D.isDown) dy += 1;
+    if (dx !== 0 && dy !== 0) {
+      dx *= Math.SQRT1_2; // 0.707 diagonal factor from Player.Update
+      dy *= Math.SQRT1_2;
+    }
+    const speed = speedPxPerSecond(this.speedTicks());
+    this.sprite.setVelocity(dx * speed, dy * speed);
+
+    // Aim: placeholder art faces up, so rotate aim angle by +90°.
+    const pointer = this.scene.input.activePointer;
+    const world = pointer.positionToCamera(this.scene.cameras.main);
+    const aim = Math.atan2(world.y - this.sprite.y, world.x - this.sprite.x);
+    this.sprite.setRotation(aim + Math.PI / 2);
+
+    this.fireTimer += dt;
+    if (pointer.leftButtonDown() && this.fireTimer >= this.fireDelay()) {
+      this.fireTimer = 0;
+      this.fire(world.x, world.y);
+    }
+
+    // Health bar follows the ship.
+    const frac = Math.max(0, this.health / this.maxHealth);
+    this.barBg.setPosition(this.sprite.x, this.sprite.y - 40);
+    this.barRed.setPosition(this.sprite.x, this.sprite.y - 40);
+    this.barGreen.setPosition(this.sprite.x - (50 * (1 - frac)) / 2, this.sprite.y - 40);
+    this.barGreen.width = 50 * frac;
+
+    if (this.levelUpText.visible) {
+      this.levelUpTimer += dt;
+      this.levelUpText.setPosition(this.sprite.x + 65, this.sprite.y + 15);
+      if (this.levelUpTimer > LEVEL_UP_SECONDS) {
+        this.levelUpText.setVisible(false);
+        this.levelUpTimer = 0;
+      }
+    }
+  }
+
+  fire(targetX, targetY) {
+    if (!this.projectiles) return;
+    const dx = targetX - this.sprite.x;
+    const dy = targetY - this.sprite.y;
+    if (Math.hypot(dx, dy) < 0.1) return;
+    const angle = Math.atan2(dy, dx);
+    const bullet = this.projectiles.fire({
+      x: this.sprite.x + Math.cos(angle) * MUZZLE_OFFSET,
+      y: this.sprite.y + Math.sin(angle) * MUZZLE_OFFSET,
+      angle,
+      speed: this.shotSpeed(),
+      range: this.shotRange(),
+      damage: this.shotDamage(),
+      isPlayer: true,
+      texture: 'bullet-player',
+    });
+    if (bullet) {
+      const tier = this.shotTier();
+      bullet.setTint(tier === 3 ? 0xf5b301 : tier === 2 ? 0x1e6fb8 : 0xffffff);
+    }
+  }
+
+  // Unit.hit quirk, kept 1:1: the victim's own base damage is added to the
+  // incoming shot, so enemy bullets sting more as the player levels up.
+  // Returns true if this hit killed the player.
+  takeHit(damage, source = 'enemy') {
+    this.health -= damage + baseDamageAt(this.level);
+    this.runState?.onDamaged(source);
+    if (this.health <= 0) {
+      this.health = 0;
+      this.sprite.setVelocity(0, 0);
+      return true;
+    }
+    return false;
+  }
+
+  // Flat damage with no Unit.hit quirk (BladeCreep.Fire deals 5 direct).
+  // Returns true if this hit killed the player.
+  takeDirectDamage(amount, source = 'enemy') {
+    this.health -= amount;
+    this.runState?.onDamaged(source);
+    if (this.health <= 0) {
+      this.health = 0;
+      this.sprite.setVelocity(0, 0);
+      return true;
+    }
+    return false;
+  }
+
+  // Port of GetExperienceAndMoney: bank the drops, level up on threshold.
+  gainFromKill(dropExp, dropMoney) {
+    this.money += dropMoney;
+    const amps = this.owned.map((k) => itemByKey(k)?.expAmplify ?? 0);
+    this.experience += xpGain(dropExp, amps);
+    this.runState?.onKill({ exp: dropExp, money: dropMoney });
+    while (this.experience >= this.nextLevel) {
+      this.levelUp();
+    }
+  }
+
+  levelUp() {
+    this.level += 1;
+    this.nextLevel = xpForNextLevel(this.level);
+    this.maxHealth = maxHealthAt(this.level);
+    this.health = Math.min(this.maxHealth, this.health + 29); // UpdateHP
+    this.levelUpText.setVisible(true);
+    this.levelUpTimer = 0;
+  }
+}
