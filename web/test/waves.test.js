@@ -17,6 +17,7 @@ import {
   TOWER_RANGE_PX,
   creepTypeFor,
   layoutFor,
+  pathGroupFor,
   shouldSpawn,
   spawnableCount,
   waveComposition,
@@ -135,5 +136,19 @@ describe('waves (ported from Barrack.cs / Tower.cs / InGameScreen)', () => {
     assert.equal(layoutFor('nope').barracks.length, 5);
     assert.notEqual(layoutFor('quest').towers, QUEST_TOWERS);
     assert.notEqual(layoutFor('quest').towers[0], QUEST_TOWERS[0]);
+  });
+
+  it('maps quest barracks to paths1..paths5 by index', () => {
+    assert.deepEqual(pathGroupFor('quest', 0), { start: 0, count: 2 });
+    assert.deepEqual(pathGroupFor('quest', 1), { start: 2, count: 4 });
+    assert.deepEqual(pathGroupFor('quest', 2), { start: 6, count: 4 });
+    assert.deepEqual(pathGroupFor('quest', 3), { start: 10, count: 3 });
+    assert.deepEqual(pathGroupFor('quest', 4), { start: 13, count: 2 });
+  });
+
+  it('puts all rush barracks on paths1', () => {
+    for (let i = 0; i < 8; i++) {
+      assert.deepEqual(pathGroupFor('rush', i), { start: 0, count: 2 });
+    }
   });
 });

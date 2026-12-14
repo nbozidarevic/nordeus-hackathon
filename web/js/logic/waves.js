@@ -1,6 +1,7 @@
 // Wave / spawn rules and building layouts ported from the original
 // Barrack.cs, Tower.cs and InGameScreen.InitializeBuildings.
 // Pure data + functions — no Phaser or DOM dependencies, covered by test/.
+import { BARRACK_PATHS } from './paths.js';
 import { MODES } from './modes.js';
 
 // --- Spawn rules (Barrack.cs) ---
@@ -94,4 +95,30 @@ export function layoutFor(modeKey) {
     towers: QUEST_TOWERS.map((t) => ({ ...t })),
     barracks: QUEST_BARRACKS.map((b) => ({ ...b })),
   };
+}
+
+// --- Waypoint groups per barrack (InitializeCreepPaths) ---
+const GROUP_ORDER = ['paths1', 'paths2', 'paths3', 'paths4', 'paths5'];
+
+// Flat PATHS offsets per group, computed from the data (no hardcoding).
+const GROUP_OFFSETS = (() => {
+  const offsets = {};
+  let start = 0;
+  for (const key of GROUP_ORDER) {
+    offsets[key] = { start, count: BARRACK_PATHS[key].length };
+    start += BARRACK_PATHS[key].length;
+  }
+  return offsets;
+})();
+
+// Which waypoint group a barrack spawns onto. Quest barrack i uses
+// paths{i+1} (the main barracks is index 4 → paths5); rush barracks all
+// share paths1, exactly as in InitializeBuildings. Returns flat PATHS
+// indices as { start, count }.
+export function pathGroupFor(modeKey, barrackIndex) {
+  if ((MODES[modeKey] ?? MODES.quest).key === 'rush') {
+    return { ...GROUP_OFFSETS.paths1 };
+  }
+  const key = GROUP_ORDER[barrackIndex] ?? 'paths1';
+  return { ...GROUP_OFFSETS[key] };
 }
