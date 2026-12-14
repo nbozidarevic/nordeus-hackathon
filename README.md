@@ -6,7 +6,8 @@ originally built in 24 hours for the Nordeus Hackathon 2012
 
 - Write-up: https://www.bozidarevic.com/2013/11/nordeus-hackathon-2013/
 - Original gameplay video: https://www.youtube.com/watch?v=UfLRbpU0IVc
-- Play the web remake: coming soon via GitHub Pages.
+- Play the web remake: https://nbozidarevic.github.io/nordeus-hackathon-2013/
+  (enable Pages first: repo Settings → Pages → Source "GitHub Actions").
 
 ## Credits
 
