@@ -4,7 +4,7 @@
 
 Copied byte-identical from `original/HackathonContent/Assets/` (filenames unchanged):
 
-- `sprites/` — all 37 PNGs: `1.png`–`6.png` (shop item icons),
+- `sprites/` — 31 PNGs: `1.png`–`6.png` (shop item icons),
   `4way-sprite.png`, `4way-overlay.png`, `cloud-sprite.png`,
   `cloud-sprite-overlay.png`, `blade-sprite.png`, `blade-sprite-overlay.png`,
   `player_sprite.png`, `player-overlay.png`, `player2-overlay.png`,
@@ -12,13 +12,15 @@ Copied byte-identical from `original/HackathonContent/Assets/` (filenames unchan
   `tower.png` (tower range/overlay ring), `barrack-sprite.png`,
   `barrack-overlay.png`, `barrackGlavni.png`, `bullet01/02/03.png`,
   `tower-bullet.png`, `cloud-bullet.png`, `triangle-bullet.png`,
-  `healthpotion.png`, `kursor.png`, `range.png`, `logo.png`, `main-menu.png`,
-  `congrats.png`, `game-over.png`, `shop.png`, `info-bar.png`.
+  `healthpotion.png`, `kursor.png`, `range.png`.
 
 Skipped as exact duplicates (same MD5, verified 2026-12-14): `barrack.png`
 (= `barrack-sprite.png`), `4way.png` (= `4way-overlay.png`), `player.png` /
 `creep1.png` / `creep1-overlay.png` (= `player-overlay.png`), `player2.png`
 (= `player2-overlay.png`), `cloud-bullet-overlay.png` (= `cloud-bullet.png`).
+Removed after an initial copy (unused by the remake, still preserved in
+`original/`): `logo.png`, `main-menu.png`, `congrats.png`, `game-over.png`,
+`shop.png`, `info-bar.png`.
 Skipped as unused/non-web-ready: `bullet.png` (122-byte dot, superseded by
 `bullet01-03`), `font.spritefont` (XNA-only font), map overlays
 (`map1-overlay`, `map2-overlay`, `rush-overlay` — loaded but never drawn by
