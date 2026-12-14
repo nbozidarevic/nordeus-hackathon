@@ -20,7 +20,7 @@ Pure game rules live in `js/logic/` with zero Phaser/DOM dependencies so
 they run under plain Node:
 
 ```sh
-npm test   # node --test test/
+npm test   # node --test test/*.test.js
 ```
 
 ## Deploy
