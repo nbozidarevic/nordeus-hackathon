@@ -1,0 +1,28 @@
+/* Seesaw web remake — vendored fonts (SIL Open Font License 1.1).
+ * See ATTRIBUTION.md for exact sources and license text links. */
+
+/* Titles / display: Archivo Black (single weight 400) */
+@font-face {
+  font-family: "Archivo Black";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./archivo-black-latin-400-normal.woff2") format("woff2");
+}
+
+/* Body / HUD: Inter */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./inter-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./inter-latin-700-normal.woff2") format("woff2");
+}
