@@ -1,0 +1,164 @@
+// Music: dark synth/chiptune loop, ~140 BPM, lookahead step sequencer
+// (bass + arp + hats, A minor). start(mode)/stop(), setTension(bool) for
+// the low-HP faster/darker variant. No-ops safely without AudioContext.
+
+import {
+  LOOKAHEAD_S,
+  PATTERNS,
+  TENSION,
+  TICK_MS,
+  effectiveBpm,
+  midiToFreq,
+  stepDuration,
+} from './tuning.js';
+
+export class Music {
+  constructor(mixer) {
+    this.mixer = mixer;
+    this.mode = 'quest';
+    this.tension = false;
+    this.playing = false;
+    this._step = 0;
+    this._nextTime = 0;
+    this._timer = null;
+    this._filter = null;
+    this._noiseBuffer = null;
+  }
+
+  start(mode = 'quest') {
+    const ctx = this.mixer?.ctx;
+    if (!ctx || !this.mixer.musicBus) return false;
+    if (!PATTERNS[mode]) mode = 'quest';
+    this.stop();
+    this.mode = mode;
+    this.playing = true;
+    this._step = 0;
+    // Shared lowpass gives the dark character; tension opens it slightly.
+    this._filter = ctx.createBiquadFilter();
+    this._filter.type = 'lowpass';
+    this._filter.frequency.value = this.tension ? 2400 + TENSION.filterExtra : 2400;
+    this._filter.connect(this.mixer.musicBus);
+    this._nextTime = ctx.currentTime + 0.05;
+    this._timer = setInterval(() => this._tick(), TICK_MS);
+    return true;
+  }
+
+  stop() {
+    if (this._timer !== null) {
+      clearInterval(this._timer);
+      this._timer = null;
+    }
+    if (this._filter) {
+      try {
+        this._filter.disconnect();
+      } catch {
+        // Already disconnected.
+      }
+      this._filter = null;
+    }
+    this.playing = false;
+  }
+
+  setTension(on) {
+    this.tension = !!on;
+    const ctx = this.mixer?.ctx;
+    if (ctx && this._filter) {
+      this._filter.frequency.setTargetAtTime(
+        this.tension ? 2400 + TENSION.filterExtra : 2400,
+        ctx.currentTime,
+        0.1
+      );
+    }
+  }
+
+  _tick() {
+    const ctx = this.mixer?.ctx;
+    if (!ctx || !this.playing) return;
+    // Suspended (tab blur) freezes currentTime, so the while loop simply
+    // waits — the loop resumes without drift on focus. See mixer visibility hook.
+    const step = stepDuration(effectiveBpm(this.tension));
+    while (this._nextTime < ctx.currentTime + LOOKAHEAD_S) {
+      this._scheduleStep(this._step, this._nextTime);
+      this._nextTime += step;
+      this._step++;
+    }
+  }
+
+  _scheduleStep(step, t) {
+    const pattern = PATTERNS[this.mode] ?? PATTERNS.quest;
+    const bar = pattern.bass.length;
+    const i = step % bar;
+
+    const bass = pattern.bass[i];
+    if (bass !== null && bass !== undefined) {
+      this._bassNote(midiToFreq(bass), t, stepDuration(effectiveBpm(this.tension)) * 0.9);
+    }
+    const arpSemis = pattern.arp[i % pattern.arp.length];
+    if (arpSemis !== null && arpSemis !== undefined) {
+      this._arpNote(midiToFreq(pattern.arpRoot + arpSemis), t, 0.09);
+    }
+    const hat = pattern.hats[i % pattern.hats.length] ?? 0;
+    if (hat > 0) {
+      this._hat(t, hat * (this.tension ? TENSION.hatBoost : 1));
+    }
+  }
+
+  _bassNote(freq, t, dur) {
+    const ctx = this.mixer.ctx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.32, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    gain.connect(this._filter);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  _arpNote(freq, t, dur) {
+    const ctx = this.mixer.ctx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.12, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    gain.connect(this._filter);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  _hat(t, vel) {
+    const ctx = this.mixer.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this._getNoiseBuffer(ctx);
+    src.loop = true;
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'highpass';
+    flt.frequency.value = 7000;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(Math.min(0.5, vel * 0.3), t + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+    src.connect(flt);
+    flt.connect(gain);
+    gain.connect(this._filter);
+    src.start(t);
+    src.stop(t + 0.06);
+  }
+
+  _getNoiseBuffer(ctx) {
+    if (this._noiseBuffer) return this._noiseBuffer;
+    const len = Math.floor(ctx.sampleRate * 0.25);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    this._noiseBuffer = buf;
+    return buf;
+  }
+}

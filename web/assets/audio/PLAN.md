@@ -38,3 +38,43 @@ its provenance/license is unknown (`direction.md` audio section), so the
 remake must not distribute it. The `music-loop` above is its CC0/made-
 from-scratch replacement; record the replacement's source in
 `../ATTRIBUTION.md` when it lands.
+
+## Shipped (2026-12-14, game-audio-builder)
+
+Decision change: **100% WebAudio-synthesized, zero audio files.** No `.wav`
+or `.mp3` is shipped, so there is no payload, no licensing risk, and no
+`ATTRIBUTION.md` entry needed. The `song.mp3` exclusion above still stands.
+
+Modules (all in `web/js/audio/`, wired by the integrator):
+
+- `tuning.js` — pure helpers, no DOM/AudioContext: `PATCHES` table (13 SFX
+  names, `shoot`/`enemyDie` 3-variant round-robin), `SFX_NAMES`,
+  `resolvePatch`, `patchDuration`, sequencer math (`stepDuration`,
+  `patternDuration`, `effectiveBpm`, `PATTERNS.quest/rush`, `TENSION`),
+  volume logic (`clampVolume`, `normalizeVolumes`, `dbToGain`,
+  `shouldDropVoice`, `STORAGE_KEYS`, `MAX_SFX_VOICES = 16`).
+- `mixer.js` — `Mixer`: lazy `AudioContext` via `unlock()` (call from a user
+  gesture only), master/music/sfx `GainNode` buses, volumes persisted to
+  `seesaw-vol-master/music/sfx`, mute to `seesaw-muted`, `setVolumes()`,
+  `toggleMute()`, `duckMusic(db, ms)`/`unduckMusic()`, SFX voice cap 16
+  (oldest dropped beyond cap), suspend on tab blur / resume on focus.
+- `synth.js` — `Synth(mixer)` with `play(name)`: osc-sweep + noise-burst +
+  seq-arp generators driven by the patch table. All one-shots < 300 ms
+  except `winFanfare`/`gameOver`.
+- `music.js` — `Music(mixer)` with `start(mode)`/`stop()`/`setTension(bool)`:
+  140 BPM A-minor lookahead sequencer (bass + arp + hats), quest vs rush
+  patterns, ~148 BPM + brighter hats under tension (low HP).
+
+Plan-file to synth-name mapping: `shoot.wav`→`shoot`, `enemy-shoot.wav`→
+`towerShot` (enemy-origin shots), `hit.wav`→`enemyHit`,
+`enemy-die.wav`→`enemyDie`, `explosion.wav`→`explosion`,
+`player-hurt.wav`→`playerHurt`, `pickup-health.wav`→`potionDrink`,
+`pickup-item.wav`→`coinPickup`, `purchase.wav`→`shopBuy`,
+`denied.wav`→(dropped; `uiClick` covers UI feedback),
+`wave-start.wav`→(dropped; covered by `levelUp` sting),
+`game-over.wav`→`winFanfare` + `gameOver`.
+
+Tests: `web/test/audio.test.js` covers the pure parts via `tuning.js`
+(13 names resolve, durations, sequencer BPM math, pattern parity,
+volume clamp/mute keys, polyphony cap). `mixer`/`synth`/`music` guard
+`typeof window` and no-op without `AudioContext` (SSR/headless safe).
