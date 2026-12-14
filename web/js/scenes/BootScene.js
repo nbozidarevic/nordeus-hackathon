@@ -9,6 +9,8 @@ export class BootScene extends Phaser.Scene {
   preload() {
     this.load.image('map-quest', 'assets/maps/quest.png');
     this.load.image('map-rush', 'assets/maps/rush.png');
+    this.load.image('minimap-quest', 'assets/maps/quest-minimap.png');
+    this.load.image('minimap-rush', 'assets/maps/rush-minimap.png');
     this.load.image('bullet-player', 'assets/sprites/bullet01.png');
     this.load.image('bullet-tower', 'assets/sprites/tower-bullet.png');
     this.load.image('bullet-enemy', 'assets/sprites/triangle-bullet.png');

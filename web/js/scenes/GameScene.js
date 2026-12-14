@@ -1,5 +1,6 @@
 // Gameplay scene: wires combat (player, creeps, projectiles), buildings
-// (towers, barracks), HUD, shop, and win/lose transitions for both modes.
+// (towers, barracks), HUD, shop, juice, audio, tutorial, pause, minimap,
+// and win/lose transitions for both modes.
 // Phaser is a global (loaded from vendor/phaser.min.js), never imported.
 
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/paths.js';
@@ -13,6 +14,14 @@ import { Towers } from '../buildings/towers.js';
 import { Barracks } from '../buildings/barracks.js';
 import { Hud } from '../ui/hud.js';
 import { ShopPanel } from '../ui/shop.js';
+import { Juice } from '../fx/juice.js';
+import { createCombatAnims, playIdle } from '../fx/anims.js';
+import { Mixer } from '../audio/mixer.js';
+import { Synth } from '../audio/synth.js';
+import { Music } from '../audio/music.js';
+import { Tutorial } from '../ui/tutorial.js';
+import { PauseMenu } from '../ui/pause.js';
+import { Minimap } from '../ui/minimap.js';
 import {
   SPAWN_PER_WAVE,
   SPAWN_RADIUS,
@@ -27,6 +36,8 @@ import {
 // Enemy shots fly 5px/frame @60fps in the original (Projectile defaults).
 const ENEMY_SHOT_SPEED = 300;
 const LOW_HP_FRACTION = 0.3;
+// Towers volley every 0.15s; cap their sound well below that rate.
+const TOWER_SOUND_SECONDS = 0.4;
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -44,6 +55,21 @@ export class GameScene extends Phaser.Scene {
     this.events.on('guardian-down', () => this.runState.onGuardianDown());
 
     ensureCombatTextures(this);
+    createCombatAnims(this);
+    this.juice = new Juice(this);
+
+    // Audio starts on the first gesture (autoplay policy) with the
+    // mode's music loop.
+    this.mixer = new Mixer();
+    this.synth = new Synth(this.mixer);
+    this.music = new Music(this.mixer);
+    const unlockAudio = () => {
+      this.mixer.unlock();
+      this.music.start(modeKey);
+    };
+    this.input.once('pointerdown', unlockAudio);
+    this.input.keyboard.once('keydown', unlockAudio);
+
     this.drawBackdrop();
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
@@ -56,6 +82,7 @@ export class GameScene extends Phaser.Scene {
       owned: [...mode.freeItems],
       maxHealth: mode.playerHealth,
     });
+    playIdle(this.player.sprite, 'player');
 
     this.creeps = new CreepManager(this, {
       projectiles: this.projectiles,
@@ -65,11 +92,15 @@ export class GameScene extends Phaser.Scene {
     });
 
     const layout = layoutFor(modeKey);
+    this.lastTowerSound = 0;
     this.towers = new Towers({
       scene: this,
       enemyShots: (x, y, angle) => this.fireTowerShot(x, y, angle),
     });
     this.towers.create(layout.towers);
+    for (const t of this.towers.list) {
+      playIdle(t.sprite, t.guardian ? 'tower-main' : 'tower');
+    }
 
     this.barracks = new Barracks({
       scene: this,
@@ -79,9 +110,11 @@ export class GameScene extends Phaser.Scene {
     this.barracks.create(layout.barracks);
     this.barracks.list.forEach((record, index) => {
       record.pathGroup = pathGroupFor(modeKey, index);
+      if (!record.main) playIdle(record.sprite, 'barracks');
     });
 
     this.hud = new Hud({ scene: this });
+    this.minimap = new Minimap({ scene: this, mode: modeKey });
     this.shop = new ShopPanel({
       scene: this,
       getState: () => ({
@@ -95,6 +128,37 @@ export class GameScene extends Phaser.Scene {
         this.player.health = result.health;
         this.player.owned = [...result.owned];
       },
+      onToggle: (open) => {
+        if (open) {
+          this.tutorial?.notifyShopOpened();
+          this.synth.play('uiClick');
+        }
+      },
+      onPurchase: (item, result) => {
+        if (!result.ok) {
+          this.synth.play('uiClick');
+        } else if (item.key === 'potion') {
+          this.synth.play('potionDrink');
+        } else {
+          this.synth.play('shopBuy');
+        }
+      },
+    });
+    this.tutorial = new Tutorial({ scene: this });
+    this.pause = new PauseMenu({
+      scene: this,
+      onQuit: () => this.scene.start('boot'),
+      getMuted: () => this.mixer.muted,
+      toggleMute: () => this.mixer.toggleMute(),
+      closeShop: () => this.shop.close(),
+    });
+    // M mutes anywhere; the pause menu handles M while it is open.
+    this.input.keyboard.on('keydown-M', () => {
+      if (!this.pause.isOpen) this.mixer.toggleMute();
+    });
+    // Web-native pillar: tab blur pauses the run.
+    this.game.events.on('blur', () => {
+      if (!this.over) this.pause.openMenu();
     });
 
     this.projectiles.collideWithPlayer(this.player.sprite, (bullet) => {
@@ -103,17 +167,44 @@ export class GameScene extends Phaser.Scene {
       if (died) this.endRun(false);
     });
     this.projectiles.collideWithHostiles(this.creeps.group, (bullet, creep) => {
-      this.creeps.takeHit(creep, bullet.damage, this.time.now / 1000);
+      const died = this.creeps.takeHit(creep, bullet.damage, this.time.now / 1000);
       this.projectiles.kill(bullet);
+      this.synth.play('enemyHit');
+      if (died) {
+        this.juice.burst(creep.x, creep.y, { color: 0xc9333b, count: 16 });
+        this.juice.shake(0.35);
+        this.juice.hitStop(60);
+        this.synth.play('enemyDie');
+        this.tutorial.notifyKill();
+      } else {
+        this.juice.flash(creep);
+        this.juice.damageNumber(creep.x, creep.y - 30, bullet.damage, '#f5b301');
+      }
     });
     this.projectiles.collideWithHostiles(this.towers.group, (bullet, target) => {
-      this.towers.damage(target.getData('towerRef'), bullet.damage);
+      const destroyed = this.towers.damage(target.getData('towerRef'), bullet.damage);
       this.projectiles.kill(bullet);
+      this.synth.play('enemyHit');
+      if (destroyed) {
+        this.juice.burst(target.x, target.y, { color: 0xf5b301, count: 24 });
+        this.juice.shake(0.5);
+        this.juice.hitStop(120);
+        this.synth.play('explosion');
+      }
     });
     this.projectiles.collideWithHostiles(this.barracks.group, (bullet, target) => {
-      const outcome = this.barracks.damage(target.getData('barrackRef'), bullet.damage);
+      const record = target.getData('barrackRef');
+      const outcome = this.barracks.damage(record, bullet.damage);
       // The gated main barracks is shot clean through, like the original.
-      if (outcome !== 'invulnerable') this.projectiles.kill(bullet);
+      if (outcome === 'invulnerable') return;
+      this.projectiles.kill(bullet);
+      this.synth.play('enemyHit');
+      if (outcome === 'dead') {
+        this.juice.burst(target.x, target.y, { color: record.main ? 0xf4f1ea : 0xc9333b, count: 32 });
+        this.juice.shake(0.6);
+        this.juice.hitStop(120);
+        this.synth.play('explosion');
+      }
     });
 
     // Locked follow clamped to the map, like updateScreenPosition.
@@ -121,12 +212,9 @@ export class GameScene extends Phaser.Scene {
     cam.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     cam.startFollow(this.player.sprite, false, 1, 1);
 
-    this.input.keyboard.on('keydown-ESC', () => {
-      if (this.shop.isOpen) this.shop.close();
-      else this.scene.start('boot');
-    });
     this.events.once('shutdown', () => {
       this.over = true;
+      this.music.stop();
     });
   }
 
@@ -141,6 +229,11 @@ export class GameScene extends Phaser.Scene {
       isPlayer: false,
       texture: 'bullet-tower',
     });
+    const now = this.time.now / 1000;
+    if (now - this.lastTowerSound >= TOWER_SOUND_SECONDS) {
+      this.lastTowerSound = now;
+      this.synth.play('towerShot');
+    }
   }
 
   // One barrack wave: up to 7 creeps scattered around the barrack center,
@@ -154,7 +247,8 @@ export class GameScene extends Phaser.Scene {
       const position = this.scatterPosition(barrack.cx, barrack.cy);
       if (!position) continue;
       const pathIndex = this.isRush ? 0 : start + (i % pathCount);
-      this.creeps.spawn(type, position.x, position.y, pathIndex);
+      const creep = this.creeps.spawn(type, position.x, position.y, pathIndex);
+      if (creep) playIdle(creep, type);
     }
   }
 
@@ -178,13 +272,25 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (this.over || this.shop.isOpen) return;
+    if (this.over) return;
+    // Overlays freeze the world but never the HUD — readouts stay live.
+    if (this.shop.isOpen || this.pause.isOpen) {
+      this.refreshHud();
+      return;
+    }
     const dt = Math.min(delta / 1000, 0.05);
     this.player.update(time, delta);
     this.creeps.update(time, delta, time / 1000);
     this.projectiles.update();
     this.towers.update(dt, this.player.x, this.player.y);
     this.barracks.update(dt);
+    this.juice.update(dt);
+    this.tutorial.update(time);
+    this.refreshHud();
+    this.checkWin();
+  }
+
+  refreshHud() {
     this.hud.update({
       health: this.player.health,
       maxHealth: this.player.maxHealth,
@@ -198,8 +304,23 @@ export class GameScene extends Phaser.Scene {
       xpNext: this.player.nextLevel,
       owned: this.player.owned,
     });
-    this.hud.showLowHp(this.player.health / this.player.maxHealth < LOW_HP_FRACTION);
-    this.checkWin();
+    const isLowHp = this.player.health / this.player.maxHealth < LOW_HP_FRACTION;
+    this.hud.showLowHp(isLowHp);
+    this.music.setTension(isLowHp);
+    this.minimap.update({
+      playerX: this.player.x,
+      playerY: this.player.y,
+      worldW: WORLD_WIDTH,
+      worldH: WORLD_HEIGHT,
+      camX: this.cameras.main.scrollX,
+      camY: this.cameras.main.scrollY,
+      viewW: 1280,
+      viewH: 720,
+      hostiles: [
+        ...this.towers.list.map((t) => ({ x: t.cx, y: t.cy })),
+        ...this.barracks.list.map((b) => ({ x: b.cx, y: b.cy })),
+      ],
+    });
   }
 
   checkWin() {
@@ -216,6 +337,8 @@ export class GameScene extends Phaser.Scene {
   endRun(win) {
     if (this.over) return;
     this.over = true;
+    this.music.stop();
+    this.synth.play(win ? 'winFanfare' : 'gameOver');
     this.scene.start('end', {
       result: win ? 'win' : 'lose',
       mode: this.modeKey,
@@ -224,6 +347,9 @@ export class GameScene extends Phaser.Scene {
         kills: this.runState.kills,
         gold: this.runState.moneyEarned,
         timeMs: this.runState.runTimeSeconds() * 1000,
+        lastDamageSource: this.runState.lastDamageSource,
+        money: this.player.money,
+        guardiansAlive: this.towers.guardiansAlive,
       },
     });
   }

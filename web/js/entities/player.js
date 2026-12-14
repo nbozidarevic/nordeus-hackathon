@@ -16,6 +16,7 @@ import {
   xpGain,
 } from '../logic/progression.js';
 import { bonusOf, itemByKey } from '../logic/shop.js';
+import { playPlayerFire, stopToIdle } from '../fx/anims.js';
 
 // The original moves the bullet (5 + speed - 2) px per frame at 60fps.
 const PX_PER_SECOND_PER_FRAME_PX = 60;
@@ -44,6 +45,7 @@ export class Player {
     this.cursors = scene.input.keyboard.createCursorKeys();
     this.wasd = scene.input.keyboard.addKeys('W,A,S,D');
     this.fireTimer = 0;
+    this.firingShown = false;
 
     // Floating health bar: black frame, red underlay, green fill.
     this.barBg = scene.add.rectangle(x, y - 40, 52, 7, 0x0b0b0d).setDepth(11);
@@ -126,7 +128,15 @@ export class Player {
     this.sprite.setRotation(aim + Math.PI / 2);
 
     this.fireTimer += dt;
-    if (pointer.leftButtonDown() && this.fireTimer >= this.fireDelay()) {
+    const firing = pointer.leftButtonDown();
+    if (firing && !this.firingShown) {
+      this.firingShown = true;
+      playPlayerFire(this.sprite);
+    } else if (!firing && this.firingShown) {
+      this.firingShown = false;
+      stopToIdle(this.sprite, 'player');
+    }
+    if (firing && this.fireTimer >= this.fireDelay()) {
       this.fireTimer = 0;
       this.fire(world.x, world.y);
     }
@@ -167,6 +177,8 @@ export class Player {
     if (bullet) {
       const tier = this.shotTier();
       bullet.setTint(tier === 3 ? 0xf5b301 : tier === 2 ? 0x1e6fb8 : 0xffffff);
+      this.scene.juice?.muzzle(bullet.x, bullet.y, angle);
+      this.scene.synth?.play('shoot');
     }
   }
 
@@ -176,6 +188,11 @@ export class Player {
   takeHit(damage, source = 'enemy') {
     this.health -= damage + baseDamageAt(this.level);
     this.runState?.onDamaged(source);
+    this.scene.juice?.shake(0.5);
+    this.scene.juice?.flash(this.sprite);
+    this.scene.synth?.play('playerHurt');
+    this.scene.mixer?.duckMusic(-8, 120);
+    this.scene.mixer?.unduckMusic();
     if (this.health <= 0) {
       this.health = 0;
       this.sprite.setVelocity(0, 0);
@@ -189,6 +206,9 @@ export class Player {
   takeDirectDamage(amount, source = 'enemy') {
     this.health -= amount;
     this.runState?.onDamaged(source);
+    this.scene.juice?.shake(0.35);
+    this.scene.juice?.flash(this.sprite);
+    this.scene.synth?.play('playerHurt');
     if (this.health <= 0) {
       this.health = 0;
       this.sprite.setVelocity(0, 0);
@@ -216,5 +236,8 @@ export class Player {
     this.health = Math.min(this.maxHealth, this.health + HEALTH_PER_LEVEL);
     this.levelUpText.setVisible(true);
     this.levelUpTimer = 0;
+    this.scene.juice?.levelUpPop();
+    this.scene.synth?.play('levelUp');
+    this.scene.tutorial?.notifyLevelUp();
   }
 }

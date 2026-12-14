@@ -18,22 +18,25 @@ const REASONS = {
 };
 
 export class ShopPanel {
-  constructor({ scene, getState, applyPurchase, onToggle }) {
+  constructor({ scene, getState, applyPurchase, onToggle, onPurchase }) {
     this.scene = scene;
     this.getState = getState;
     this.applyPurchase = applyPurchase;
     this.onToggle = onToggle ?? (() => {});
+    this.onPurchase = onPurchase ?? (() => {});
     this.open = false;
     this.container = null;
     this.message = null;
     this.goldText = null;
 
     scene.input.keyboard.on('keydown-B', () => this.toggle());
-    for (let i = 0; i < ITEMS.length; i++) {
-      scene.input.keyboard.on(`keydown-${i + 1}`, () => {
-        if (this.open) this.buy(i);
-      });
-    }
+    // Digit keys via the raw event: Phaser's 'keydown-<name>' strings are
+    // unreliable for numbers ('keydown-1' never fires), but event.key is.
+    scene.input.keyboard.on('keydown', (event) => {
+      if (!this.open) return;
+      const slot = ['1', '2', '3', '4', '5', '6'].indexOf(event.key);
+      if (slot >= 0) this.buy(slot);
+    });
   }
 
   get isOpen() {
@@ -63,6 +66,7 @@ export class ShopPanel {
     const item = ITEMS[slot];
     const { money, health, maxHealth, owned } = this.getState();
     const result = buyItem({ item, money, health, maxHealth, owned });
+    this.onPurchase(item, result);
     if (result.ok) {
       this.applyPurchase(result);
       this.message.setText(`${item.name} purchased!`);

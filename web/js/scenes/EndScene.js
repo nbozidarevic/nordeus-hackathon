@@ -1,5 +1,8 @@
 // Win/lose screen. Receives { result: 'win' | 'lose', stats, mode } via
 // scene.start data. R/Space retries the same mode, Esc returns to the menu.
+// Losses show a cause-named hint so every death teaches something.
+import { hintFor } from '../logic/hints.js';
+
 export class EndScene extends Phaser.Scene {
   constructor() {
     super('end');
@@ -56,8 +59,27 @@ export class EndScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    if (!won) {
+      const hint = hintFor({
+        lastDamageSource: this.stats.lastDamageSource ?? null,
+        money: this.stats.money ?? 0,
+        level,
+        guardiansAlive: this.stats.guardiansAlive ?? 0,
+        mode: this.mode,
+      });
+      this.add
+        .text(cx, 540, hint, {
+          fontFamily: 'Inter, sans-serif',
+          fontSize: '20px',
+          color: '#46c93a',
+          align: 'center',
+          wordWrap: { width: 900 },
+        })
+        .setOrigin(0.5);
+    }
+
     this.add
-      .text(cx, 590, 'R / Space — retry      ·      Esc — menu', {
+      .text(cx, 620, 'R / Space — retry      ·      Esc — menu', {
         fontFamily: 'Inter, sans-serif',
         fontSize: '22px',
         color: '#f5b301',
