@@ -3,7 +3,7 @@
 // Phaser is a global (loaded from vendor/phaser.min.js), never imported.
 
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/paths.js';
-import { bodyCenter, isSolid } from '../logic/collision.js';
+import { bodyCenter, isSolid, syncBodyToSprite } from '../logic/collision.js';
 
 // Default range/damage from the Projectile(Vector2, Vector2, Texture2D)
 // constructor — the one all creep shots use.
@@ -27,10 +27,14 @@ export class ProjectilePool {
   fire({ x, y, angle, speed, range, damage, isPlayer, texture, source }) {
     const bullet = this.group.get(x, y, texture);
     if (!bullet) return null; // pool exhausted — drop the shot, never crash
-    // Pooled members keep their first texture: switch + resize the body so
-    // mixed tiers (9px..35px bullet sheets) collide right on reuse.
+    // Never trust pooled state: pin the sprite to the muzzle explicitly
+    // (group.get() has been observed skipping the reposition on reuse),
+    // switch + resize for mixed tiers, then resync the body before the
+    // same-frame wall/range check can read stale coords.
+    bullet.setPosition(x, y);
     bullet.setTexture(texture);
     if (bullet.body) bullet.body.setSize(bullet.width, bullet.height);
+    syncBodyToSprite(bullet);
     bullet.setActive(true).setVisible(true);
     if (bullet.body) bullet.body.setEnable(true);
     bullet.isPlayer = isPlayer;

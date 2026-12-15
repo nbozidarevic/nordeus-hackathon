@@ -86,4 +86,9 @@ export function syncBodyToSprite(sprite) {
   const fy = sprite.y - oy * h;
   body.position.set(fx + (w - body.width) / 2, fy + (h - body.height) / 2);
   if (body.prev) body.prev.set(body.position.x, body.position.y);
+  // prevFrame is the baseline World.postUpdate diffs against (sprite +=
+  // position - prevFrame, same frame, before the next step can re-snapshot
+  // it). Leave it stale and a reused bullet catapults by (new - old spot)
+  // one tick after firing, then dies instantly of range — invisible shots.
+  if (body.prevFrame) body.prevFrame.set(body.position.x, body.position.y);
 }

@@ -77,7 +77,8 @@ describe('collision', () => {
     const makeBody = () => {
       const position = { x: 100, y: 200, set(x, y) { this.x = x; this.y = y; } };
       const prev = { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; } };
-      return { position, prev, halfWidth: 25, halfHeight: 25, width: 50, height: 50 };
+      const prevFrame = { x: -500, y: 900, set(x, y) { this.x = x; this.y = y; } };
+      return { position, prev, prevFrame, halfWidth: 25, halfHeight: 25, width: 50, height: 50 };
     };
     const body = makeBody();
     assert.deepEqual(bodyCenter(body), { x: 125, y: 225 });
@@ -86,12 +87,20 @@ describe('collision', () => {
     syncBodyToSprite({ x: 130, y: 230, width: 50, height: 50, originX: 0.5, originY: 0.5, body });
     assert.deepEqual([body.position.x, body.position.y], [105, 205]);
     assert.deepEqual([body.prev.x, body.prev.y], [105, 205]);
+    // Stale prevFrame catapults reused bullets via World.postUpdate
+    // (sprite += position - prevFrame), so it must reset with the rest.
+    assert.deepEqual([body.prevFrame.x, body.prevFrame.y], [105, 205]);
     // Eye origin (0.5, 0.66): frame top-left, not position minus half.
     const eye = makeBody();
     syncBodyToSprite({ x: 130, y: 230, width: 50, height: 50, originX: 0.5, originY: 33 / 50, body: eye });
     assert.deepEqual([eye.position.x, eye.position.y], [105, 197]);
     syncBodyToSprite(null); // must not throw
     syncBodyToSprite({}); // must not throw
+    const bare = makeBody();
+    delete bare.prev;
+    delete bare.prevFrame;
+    syncBodyToSprite({ x: 130, y: 230, width: 50, height: 50, body: bare }); // must not throw
+    assert.deepEqual([bare.position.x, bare.position.y], [105, 205]);
   });
 
   it('loads the real baked quest grid: walls exist, spawns open', async () => {
