@@ -48,8 +48,9 @@ export function playIdle(sprite, kind) {
 }
 
 /**
- * Play the player's row-1 fire loop (frames 35-65 @12.5fps). Call while the
- * trigger is held; stopToIdle(sprite, 'player') returns to the idle row.
+ * Play the player's row-0 fire loop (frames 0-10 @10fps). Call while the
+ * trigger is held; stopToIdle(sprite, 'player') returns to the idle row
+ * (row 1, frames 35-65). Row mapping per InGameScreen.cs mouse logic.
  */
 export function playPlayerFire(sprite) {
   if (typeof sprite?.play !== 'function') return;

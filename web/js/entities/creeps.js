@@ -157,11 +157,12 @@ export class CreepManager {
       const speed = cfg.speed * PX_PER_SECOND_PER_FRAME_PX;
       const distToPlayer = Math.hypot(px - creep.x, py - creep.y);
 
-      // Attack.
+      // Attack: the timer resets every interval even out of range
+      // (Creep.cs), so creeps never fire instantly on approach.
       creep.fireTimer += dt;
-      if (playerAlive && creep.fireTimer >= cfg.fireDelay && distToPlayer < cfg.range) {
+      if (creep.fireTimer > cfg.fireDelay) {
         creep.fireTimer = 0;
-        this.fire(creep, px, py);
+        if (playerAlive && distToPlayer < cfg.range) this.fire(creep, px, py);
       }
 
       // Move: rush creeps always chase; quest creeps chase within 500px,

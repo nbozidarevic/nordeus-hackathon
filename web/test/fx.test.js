@@ -66,25 +66,28 @@ describe('fx tuning (pure juice math)', () => {
 describe('fx anim table (ported from the XNA ctors)', () => {
   it('keeps the original frame counts and rates', () => {
     const frames = (key) => ANIM_TABLE[key].end - ANIM_TABLE[key].start + 1;
-    assert.equal(frames('player-idle'), 11); // Player.cs @0.10s
-    assert.equal(frames('player-fire'), 31); // InGameScreen fire row @0.08s
+    assert.equal(frames('player-fire'), 11); // held: row 0 @0.10s
+    assert.equal(frames('player-idle'), 31); // released: row 1 @0.08s
     assert.equal(frames('fourway-idle'), 8); // FourWayCreep.cs @0.15s
     assert.equal(frames('cloud-idle'), 12); // CloudCreep.cs @0.15s
     assert.equal(frames('blade-idle'), 30); // BladeCreep.cs @0.01s
     assert.equal(frames('tower-idle'), 15); // Tower.cs FrameCount 15 @0.02s
     assert.equal(frames('tower-main-idle'), 15);
     assert.equal(frames('barracks-idle'), 16); // Barrack.cs @0.10s
-    assert.equal(ANIM_TABLE['player-idle'].frameRate, 10);
-    assert.equal(ANIM_TABLE['player-fire'].frameRate, 12.5);
+    assert.equal(ANIM_TABLE['player-fire'].frameRate, 10);
+    assert.equal(ANIM_TABLE['player-idle'].frameRate, 12.5);
     assert.equal(ANIM_TABLE['blade-idle'].frameRate, 100);
     assert.equal(ANIM_TABLE['tower-idle'].frameRate, 50);
     assert.equal(ANIM_TABLE['barracks-idle'].frameRate, 10);
   });
 
-  it('puts the player fire row on sheet row 1 (offsetY 50)', () => {
+  it('puts fire on sheet row 0 and idle on row 1 (offsetY 50)', () => {
     const fire = ANIM_TABLE['player-fire'];
-    assert.equal(fire.start, 35); // 35 cols * row 1
-    assert.equal(fire.end, 65);
+    assert.equal(fire.start, 0);
+    assert.equal(fire.end, 10);
+    const idle = ANIM_TABLE['player-idle'];
+    assert.equal(idle.start, 35); // 35 cols * row 1
+    assert.equal(idle.end, 65);
   });
 
   it('fits every range inside the real 2013 sheet dimensions', () => {

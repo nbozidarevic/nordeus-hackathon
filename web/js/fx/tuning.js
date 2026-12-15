@@ -99,8 +99,8 @@ export function evictIndex(entries) {
 // ---------------------------------------------------------------------------
 
 export const ANIM_TABLE = {
-  'player-idle': { texture: 'player', frameWidth: 50, frameHeight: 50, start: 0, end: 10, frameRate: 10, repeat: -1 },
-  'player-fire': { texture: 'player', frameWidth: 50, frameHeight: 50, start: 35, end: 65, frameRate: 12.5, repeat: -1 },
+  'player-idle': { texture: 'player', frameWidth: 50, frameHeight: 50, start: 35, end: 65, frameRate: 12.5, repeat: -1 },
+  'player-fire': { texture: 'player', frameWidth: 50, frameHeight: 50, start: 0, end: 10, frameRate: 10, repeat: -1 },
   'fourway-idle': { texture: 'creep-fourway', frameWidth: 50, frameHeight: 50, start: 0, end: 7, frameRate: 100 / 15, repeat: -1 },
   'cloud-idle': { texture: 'creep-cloud', frameWidth: 70, frameHeight: 70, start: 0, end: 11, frameRate: 100 / 15, repeat: -1 },
   'blade-idle': { texture: 'creep-blade', frameWidth: 100, frameHeight: 100, start: 0, end: 29, frameRate: 100, repeat: -1 },
