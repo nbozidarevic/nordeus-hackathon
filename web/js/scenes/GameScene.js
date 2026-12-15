@@ -27,6 +27,7 @@ import { Music } from '../audio/music.js';
 import { Tutorial } from '../ui/tutorial.js';
 import { PauseMenu } from '../ui/pause.js';
 import { Minimap } from '../ui/minimap.js';
+import { TouchSticks } from '../ui/touch.js';
 import {
   QUEST_FIRST_WAVE_DELAY_S,
   RUSH_FIRST_WAVE_DELAY_S,
@@ -85,11 +86,13 @@ export class GameScene extends Phaser.Scene {
     this.projectiles = new ProjectilePool(this);
 
     const start = PLAYER_STARTS[modeKey];
+    this.touch = new TouchSticks(this);
     this.player = new Player(this, start.x, start.y, {
       projectiles: this.projectiles,
       runState: this.runState,
       owned: [...mode.freeItems],
       maxHealth: mode.playerHealth,
+      touch: this.touch,
     });
     playIdle(this.player.sprite, 'player');
 
@@ -157,7 +160,12 @@ export class GameScene extends Phaser.Scene {
     this.tutorial = new Tutorial({ scene: this });
     this.pause = new PauseMenu({
       scene: this,
-      onQuit: () => this.scene.start('menu'),
+      onShow: () => this.mixer.suspend('pause'),
+      onResume: () => this.mixer.resume('pause'),
+      onQuit: () => {
+        this.mixer.resume('pause');
+        this.scene.start('menu');
+      },
       getMuted: () => this.mixer.muted,
       toggleMute: () => this.mixer.toggleMute(),
       closeShop: () => this.shop.close(),
@@ -316,6 +324,7 @@ export class GameScene extends Phaser.Scene {
     // let entities steer. All three are null-safe no-ops in rush.
     this.player.resolveWalls(this.walls);
     this.creeps.resolveWalls(this.walls);
+    this.touch.update();
     this.player.update(time, delta);
     this.creeps.update(time, delta, time / 1000);
     this.projectiles.update(this.walls);
@@ -391,9 +400,12 @@ export class GameScene extends Phaser.Scene {
     const at = uiRootPos(this);
     const roots = [
       this.hud?.container,
+      this.hud?.vigContainer,
       this.minimap?.container,
       this.tutorial?.container,
       this.shop?.container,
+      this.shop?.buttonContainer,
+      this.touch?.container,
       this.pause?.container,
     ];
     for (const root of roots) root?.setPosition(at.x, at.y);

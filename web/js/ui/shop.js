@@ -58,6 +58,24 @@ export class ShopPanel {
       const slot = ['1', '2', '3', '4', '5', '6'].indexOf(event.key);
       if (slot >= 0) this.buy(slot);
     });
+
+    // Touch-only SHOP toggle (top-right): phones have no B key. Lives in
+    // its own pinned container so it survives panel open/close.
+    this.buttonContainer = null;
+    if (scene.sys.game.device.input.touch) {
+      const at = uiRootPos(scene);
+      this.buttonContainer = scene.add.container(at.x, at.y).setDepth(1500).setScrollFactor(1);
+      const btn = scene.add
+        .text(1264, 12, '◎ SHOP', {
+          fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f5b301', fontStyle: 'bold', resolution: UI_SCALE,
+        })
+        .setOrigin(1, 0)
+        .setScrollFactor(1)
+        .setDepth(1500)
+        .setInteractive({ useHandCursor: true });
+      btn.on('pointerdown', () => this.toggle());
+      this.buttonContainer.add(btn);
+    }
   }
 
   get isOpen() {
@@ -129,6 +147,10 @@ export class ShopPanel {
       const dim = s.add.rectangle(x, y, w, h, 0x000000, 0.6).setOrigin(0, 0).setVisible(false);
       this.container.add(dim);
       this.dims.push(dim);
+      // Tappable cells (touch has no number keys; harmless on desktop).
+      const zone = s.add.zone(x, y, w, h).setOrigin(0, 0).setInteractive({ useHandCursor: true });
+      zone.on('pointerdown', () => this.buy(i));
+      this.container.add(zone);
     }
 
     // Gold + message live in the art's empty black tail (content ends ~y402).

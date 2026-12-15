@@ -48,9 +48,14 @@ export class MenuScene extends Phaser.Scene {
     ui.add([hint, controls, credit]);
 
     this.input.mouse?.disableContextMenu();
+    const isTouch = this.sys.game.device.input.touch;
+    if (isTouch) hint.setText('tap LEFT half — QUEST      ·      tap RIGHT half — RUSH');
     this.input.on('pointerdown', (pointer) => {
-      // Right button (or middle) -> Rush; anything else -> Quest.
-      const rush = pointer.rightButtonDown() || pointer.middleButtonDown?.();
+      // Touch has no right button, so taps pick by half; mouse keeps the
+      // original left/right-button binding.
+      const rush = pointer.wasTouch
+        ? pointer.x >= this.cameras.main.width / 2
+        : pointer.rightButtonDown() || pointer.middleButtonDown?.();
       this.scene.start('game', { mode: rush ? 'rush' : 'quest' });
     });
   }

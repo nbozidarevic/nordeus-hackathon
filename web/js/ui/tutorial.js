@@ -34,6 +34,13 @@ const STEP_TEXTS = [
   'B opens the shop — items make you stronger',
 ];
 
+// Touch variants (the sticks replace keys/mouse; the SHOP button replaces B).
+const STEP_TEXTS_TOUCH = [
+  'Drag the LEFT stick to move',
+  'Drag the RIGHT stick to aim + fire',
+  'Tap ◎ SHOP up top — items make you stronger',
+];
+
 function hasSeen() {
   try {
     return typeof localStorage !== 'undefined' && localStorage.getItem(TUTORIAL_SEEN_KEY) === '1';
@@ -53,6 +60,7 @@ function markSeen() {
 export class Tutorial {
   constructor({ scene }) {
     this.scene = scene;
+    this.steps = scene.sys.game.device.input.touch ? STEP_TEXTS_TOUCH : STEP_TEXTS;
     this.stepIndex = 0;
     this.done = hasSeen();
     this.startX = null;
@@ -125,8 +133,8 @@ export class Tutorial {
 
   showStep() {
     if (this.done) return;
-    if (this.stepIndex < STEP_TEXTS.length) {
-      this.prompt.setText(STEP_TEXTS[this.stepIndex]);
+    if (this.stepIndex < this.steps.length) {
+      this.prompt.setText(this.steps[this.stepIndex]);
     } else {
       // Step 4: objective banner.
       this.prompt.setText(this.objectiveText());
@@ -149,7 +157,7 @@ export class Tutorial {
   advance() {
     if (this.done) return;
     this.stepIndex += 1;
-    if (this.stepIndex > STEP_TEXTS.length) {
+    if (this.stepIndex > this.steps.length) {
       this.finish();
     } else {
       this.showStep();
@@ -217,7 +225,7 @@ export class Tutorial {
     }
 
     // Objective banner shows for 4s, then the tutorial completes.
-    if (this.stepIndex === STEP_TEXTS.length && now - this.bannerStart >= BANNER_MS) {
+    if (this.stepIndex === this.steps.length && now - this.bannerStart >= BANNER_MS) {
       this.finish();
       return;
     }

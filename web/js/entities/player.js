@@ -32,10 +32,11 @@ const WALL_RADIUS = 25; // half the 50px ship, for wall collision
 export const PLAYER_TOPLEFT_OFFSET = { x: 25, y: 33 };
 
 export class Player {
-  constructor(scene, x, y, { projectiles, runState, owned = [], maxHealth = null } = {}) {
+  constructor(scene, x, y, { projectiles, runState, owned = [], maxHealth = null, touch = null } = {}) {
     this.scene = scene;
     this.projectiles = projectiles;
     this.runState = runState;
+    this.touch = touch;
     this.owned = [...owned];
 
     this.level = 1;
@@ -66,7 +67,10 @@ export class Player {
     // Floating health bar: black frame, red underlay, green fill.
     this.barBg = scene.add.rectangle(x, y - 40, 50, 7, HP_BAR.frame).setDepth(11);
     this.barRed = scene.add.rectangle(x, y - 40, 48, 5, HP_BAR.red).setDepth(12);
+    // Left-anchored + scaled: resizing a centered shape would swing both
+    // edges, but scale-about-origin(0) pins the left edge exactly.
     this.barGreen = scene.add.rectangle(x, y - 40, 48, 5, HP_BAR.green).setDepth(13);
+    this.barGreen.setOrigin(0, 0.5);
 
     this.levelUpText = scene.add
       .text(x + 65, y + 15, 'LEVEL UP!!!', {
@@ -176,17 +180,40 @@ export class Player {
       dx *= Math.SQRT1_2; // 0.707 diagonal factor from Player.Update
       dy *= Math.SQRT1_2;
     }
+    // Touch move stick overrides keys while deflected.
+    if (this.touch?.moveActive) {
+      dx = this.touch.move.x;
+      dy = this.touch.move.y;
+    }
     const speed = speedPxPerSecond(this.speedTicks());
     this.sprite.setVelocity(dx * speed, dy * speed);
 
-    // Aim: placeholder art faces up, so rotate aim angle by +90°.
-    const pointer = this.scene.input.activePointer;
-    const world = pointer.positionToCamera(this.scene.cameras.main);
-    const aim = Math.atan2(world.y - this.sprite.y, world.x - this.sprite.x);
-    this.sprite.setRotation(aim + Math.PI / 2);
-
     this.fireTimer += dt;
-    const firing = pointer.leftButtonDown();
+    // Touch owns aim + trigger while any stick is down (a move-stick
+    // touch must not steer or fire the ship); otherwise mouse rules.
+    let firing;
+    if (this.touch?.anyDown) {
+      firing = this.touch.firing;
+      if (this.touch.aimActive) {
+        const aim = this.touch.aimAngle;
+        this.sprite.setRotation(aim + Math.PI / 2);
+        if (firing && this.fireTimer >= this.fireDelay()) {
+          this.fireTimer = 0;
+          this.fire(this.sprite.x + Math.cos(aim) * this.shotRange(), this.sprite.y + Math.sin(aim) * this.shotRange());
+        }
+      }
+    } else {
+      // Aim: placeholder art faces up, so rotate aim angle by +90°.
+      const pointer = this.scene.input.activePointer;
+      const world = pointer.positionToCamera(this.scene.cameras.main);
+      const aim = Math.atan2(world.y - this.sprite.y, world.x - this.sprite.x);
+      this.sprite.setRotation(aim + Math.PI / 2);
+      firing = pointer.leftButtonDown() && !pointer.wasTouch;
+      if (firing && this.fireTimer >= this.fireDelay()) {
+        this.fireTimer = 0;
+        this.fire(world.x, world.y);
+      }
+    }
     if (firing && !this.firingShown) {
       this.firingShown = true;
       playPlayerFire(this.sprite);
@@ -204,8 +231,8 @@ export class Player {
     const frac = Math.max(0, this.health / this.maxHealth);
     this.barBg.setPosition(this.sprite.x, this.sprite.y - 40);
     this.barRed.setPosition(this.sprite.x, this.sprite.y - 40);
-    this.barGreen.setPosition(this.sprite.x - (48 * (1 - frac)) / 2, this.sprite.y - 40);
-    this.barGreen.width = 48 * frac;
+    this.barGreen.setPosition(this.sprite.x - 24, this.sprite.y - 40);
+    this.barGreen.setScale(frac, 1);
 
     if (this.levelUpText.visible) {
       this.levelUpTimer += dt;
