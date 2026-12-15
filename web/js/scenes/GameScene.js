@@ -120,7 +120,7 @@ export class GameScene extends Phaser.Scene {
 
     this.barracks = new Barracks({
       scene: this,
-      spawnCreeps: (barrack) => this.spawnWave(barrack),
+      spawnCreeps: (barrack, budget) => this.spawnWave(barrack, budget),
       guardiansAlive: () => this.towers.guardiansAlive,
       firstWaveDelay: this.isRush ? RUSH_FIRST_WAVE_DELAY_S : QUEST_FIRST_WAVE_DELAY_S,
     });
@@ -276,10 +276,12 @@ export class GameScene extends Phaser.Scene {
   // One barrack wave: up to 7 creeps scattered around the barrack center,
   // types and paths rotating like Barrack.SpawnCreeps. Size and health ramp
   // gently with run time (remake difficulty — see waveSizeAt/creepHealthAt).
-  spawnWave(barrack) {
+  // Budget caps this wave's fair share of free cap slots (Barracks splits
+  // them across every firing barrack so none starves once capped).
+  spawnWave(barrack, budget = Infinity) {
     if (!shouldSpawn(this.creeps.aliveCount())) return;
     const elapsed = this.runState?.runTimeSeconds() ?? 0;
-    const count = spawnableCount(this.creeps.aliveCount(), waveSizeAt(elapsed));
+    const count = Math.min(spawnableCount(this.creeps.aliveCount(), waveSizeAt(elapsed)), budget);
     const hp = creepHealthAt(elapsed);
     const { start, count: pathCount } = barrack.pathGroup ?? pathGroupFor(this.modeKey, 0);
     for (let i = 0; i < count; i++) {
@@ -343,7 +345,7 @@ export class GameScene extends Phaser.Scene {
     this.creeps.update(time, delta, time / 1000);
     this.projectiles.update(this.walls);
     this.towers.update(dt, this.player.x, this.player.y);
-    this.barracks.update(dt);
+    this.barracks.update(dt, this.creeps.aliveCount());
     this.juice.update(dt);
     this.tutorial.update(time);
     this.refreshHud();

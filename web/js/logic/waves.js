@@ -44,6 +44,15 @@ export function waveSizeAt(elapsedSeconds) {
   return SPAWN_PER_WAVE + Math.min(3, Math.floor(Math.max(0, elapsedSeconds) / 120));
 }
 
+// Fair share of free cap slots per firing barrack. All timers fire on the
+// same frame, so without this the first-listed barrack eats every freed
+// slot once the 100-creep cap binds (later barracks starve). Zero when
+// nothing is free; callers also clamp by the live global count.
+export function slotBudget(freeSlots, firingCount) {
+  if (!(firingCount > 0)) return 0;
+  return Math.ceil(Math.max(0, freeSlots) / firingCount);
+}
+
 // --- Tower tuning (Tower.cs) ---
 // NOTE: the `15` in `new Tower(..., 15)` is the animation FrameCount, not the
 // range — Tower.cs hardcodes Range = 300 and fires every 0.15s. Those are the

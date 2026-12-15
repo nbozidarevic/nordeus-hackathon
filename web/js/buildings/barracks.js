@@ -1,6 +1,12 @@
 import { mainBarracksVulnerable } from '../logic/modes.js';
 import { HEALTH_BAR_SECONDS } from '../entities/creeps.js';
-import { BARRACK_SIZE, MAIN_BARRACK_SIZE, SPAWN_INTERVAL_S } from '../logic/waves.js';
+import {
+  BARRACK_SIZE,
+  MAIN_BARRACK_SIZE,
+  MAX_CREEPS,
+  SPAWN_INTERVAL_S,
+  slotBudget,
+} from '../logic/waves.js';
 import { HP_BAR } from '../fx/colors.js';
 
 // Enemy barracks: static arcade-physics bodies with HP that spawn a creep
@@ -9,11 +15,11 @@ import { HP_BAR } from '../fx/colors.js';
 // Usage:
 //   this.barracks = new Barracks({
 //     scene: this,
-//     spawnCreeps: (barrack) => {...},          // spawn one wave at barrack.cx/cy
+//     spawnCreeps: (barrack, budget) => {...},  // one wave at cx/cy, up to budget creeps
 //     guardiansAlive: () => this.towers.guardiansAlive, // gates the main barracks
 //   });
 //   this.barracks.create(layout.barracks);
-//   this.barracks.update(dt);
+//   this.barracks.update(dt, liveCreeps);
 // Player-bullet hits route through barracks.damage(barrack, dmg); the main
 // barracks ignores damage while any guardian stands (modes.js rule).
 export class Barracks {
@@ -27,6 +33,9 @@ export class Barracks {
     this.group = null;
     // Live records: { sprite, hp, maxHp, main, spawnTimer, cx, cy }.
     this.list = [];
+    // Rotates the spawn order every wave tick so leftover cap slots
+    // don't always fall to the same barracks.
+    this.spawnCursor = 0;
   }
 
   create(layout) {
@@ -71,14 +80,24 @@ export class Barracks {
     return this.list;
   }
 
-  update(dt) {
+  // creepCount is the live global count; each firing barrack gets a
+  // fair budget of the free cap slots (slotBudget) in rotated order.
+  update(dt, creepCount = 0) {
+    const firing = [];
     for (const b of this.list) {
       if (b.hp <= 0) continue;
       b.spawnTimer += dt;
       if (b.spawnTimer >= SPAWN_INTERVAL_S) {
         b.spawnTimer = 0;
-        this.spawnCreeps(b);
+        firing.push(b);
       }
+    }
+    if (firing.length > 0) {
+      const budget = slotBudget(MAX_CREEPS - creepCount, firing.length);
+      for (let k = 0; k < firing.length; k++) {
+        this.spawnCreeps(firing[(this.spawnCursor + k) % firing.length], budget);
+      }
+      this.spawnCursor = (this.spawnCursor + 1) % Math.max(1, firing.length);
     }
     this.drawHealth(this.scene.time.now / 1000);
   }

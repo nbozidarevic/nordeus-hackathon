@@ -19,6 +19,7 @@ import {
   layoutFor,
   pathGroupFor,
   shouldSpawn,
+  slotBudget,
   spawnableCount,
   waveComposition,
   waveSizeAt,
@@ -39,6 +40,15 @@ describe('waves (ported from Barrack.cs / Tower.cs / InGameScreen)', () => {
     assert.equal(waveSizeAt(360), 10);
     assert.equal(waveSizeAt(3600), 10);
     assert.equal(waveSizeAt(-5), 7);
+  });
+
+  it('splits free cap slots fairly across firing barracks', () => {
+    assert.equal(slotBudget(100, 8), 13); // early game: nobody constrained
+    assert.equal(slotBudget(7, 8), 1); // 7 free over 8 waves: 1 each
+    assert.equal(slotBudget(1, 8), 1);
+    assert.equal(slotBudget(0, 8), 0);
+    assert.equal(slotBudget(-5, 8), 0);
+    assert.equal(slotBudget(10, 0), 0);
   });
 
   it('caps the global creep count at 100', () => {
