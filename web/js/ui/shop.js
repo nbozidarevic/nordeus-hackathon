@@ -1,16 +1,22 @@
 import { ITEMS, buyItem } from '../logic/shop.js';
 import { UI_SCALE, uiRootPos } from '../display.js';
 
-// Shop overlay: B toggles, 1-6 buy via logic buyItem. Text-only panel that
-// pauses physics while open. Unlike the original (which closed the shop on
-// a failed purchase), failed buys keep the panel open and show the reason.
+// Shop overlay on the original shop.png art: B toggles, 1-6 buy via logic
+// buyItem. Position + scale follow Shop.cs (d = min(viewport)/1500, pinned
+// top-right over a 50% black underlay). The art's baked prices/names carry
+// the info — including its quirks ("HELP POTION", "1880$", "NECKLACE") —
+// exactly as shipped in 2013; the code prices (Shop.cs) rule at checkout.
+//
+// Two deliberate kindnesses vs the original: bought/unaffordable cells dim,
+// and failed buys keep the panel open with the reason (the original closed
+// silently). The game keeps running while shopping, like the original.
 //
 // Usage:
 //   this.shop = new ShopPanel({
 //     scene: this,
 //     getState: () => ({ money, health, maxHealth, owned }),
 //     applyPurchase: (result) => { ... },  // writes result back to the player
-//     onToggle: (open) => { ... },         // optional HUD refresh hook
+//     onToggle: (open) => { ... },         // optional hook
 //   });
 const REASONS = {
   'already-owned': 'Already owned',
@@ -18,6 +24,17 @@ const REASONS = {
   'already-full': 'HP already full',
   'unknown-item': 'Unknown item',
 };
+
+// Shop.cs at 720p: d = 720/1500, art 878x1556 top-right.
+const SCALE = 720 / 1500; // 0.48
+const ART_W = 878;
+const ART_H = 1556;
+const PANEL_W = ART_W * SCALE; // 421
+const PANEL_H = ART_H * SCALE; // 747 (27px bleed off-screen, like the original)
+const PANEL_X = 1280 - PANEL_W; // 859
+// Cell grid in art pixels (measured off the blue rules): cols x, rows y.
+const COLS = [109, 329, 549, 769];
+const ROWS = [398, 618, 838];
 
 export class ShopPanel {
   constructor({ scene, getState, applyPurchase, onToggle, onPurchase }) {
@@ -30,6 +47,7 @@ export class ShopPanel {
     this.container = null;
     this.message = null;
     this.goldText = null;
+    this.dims = [];
 
     scene.input.keyboard.on('keydown-B', () => this.toggle());
     scene.input.keyboard.on('keydown-E', () => this.toggle());
@@ -51,12 +69,11 @@ export class ShopPanel {
     if (next === this.open) return;
     this.open = next;
     if (next) {
-      this.scene.physics.pause();
       this.render();
     } else {
-      this.scene.physics.resume();
       this.container?.destroy(true);
       this.container = null;
+      this.dims = [];
     }
     this.onToggle(this.open);
   }
@@ -82,16 +99,15 @@ export class ShopPanel {
     this.refresh();
   }
 
-  statLine(item) {
-    const parts = [];
-    if (item.dmgIncrement) parts.push(`+${item.dmgIncrement} dmg`);
-    if (item.speedIncrement) parts.push(`+${item.speedIncrement} spd`);
-    if (item.range) parts.push(`+${item.range} rng`);
-    if (item.fireSpeedAmplify) parts.push(`x${item.fireSpeedAmplify} fire rate`);
-    if (item.expAmplify) parts.push(`+${Math.round(item.expAmplify * 100)}% xp`);
-    if (item.hpRegeneration) parts.push(`+${item.hpRegeneration} hp now`);
-    if (item.consumable) parts.push('consumable');
-    return parts.join(' · ');
+  cellRect(i) {
+    const c = i % 3;
+    const r = Math.floor(i / 3);
+    return {
+      x: PANEL_X + COLS[c] * SCALE,
+      y: ROWS[r] * SCALE,
+      w: (COLS[c + 1] - COLS[c]) * SCALE,
+      h: (ROWS[r + 1] - ROWS[r]) * SCALE,
+    };
   }
 
   render() {
@@ -100,45 +116,41 @@ export class ShopPanel {
     const at = uiRootPos(s);
     this.container = s.add.container(at.x, at.y).setDepth(depth).setScrollFactor(1);
 
-    const bg = s.add.rectangle(640, 360, 640, 520, 0x0b0b0d, 0.95);
-    bg.setStrokeStyle(3, 0xf5b301);
-    const title = s.add
-      .text(640, 130, 'SHOP  (B to close, 1-6 to buy)', {
-        fontFamily: '"Archivo Black", sans-serif',
-        fontSize: '28px',
-        color: '#f5b301',
-        resolution: UI_SCALE,
-      })
-      .setOrigin(0.5);
+    // 50% black underlay, then the art (or a text fallback without it).
+    const under = s.add.rectangle(PANEL_X, 0, PANEL_W, PANEL_H, 0x000000, 0.5).setOrigin(0, 0);
+    this.container.add(under);
+    if (s.textures.exists('shop-art')) {
+      const art = s.add.image(PANEL_X, 0, 'shop-art').setOrigin(0, 0).setDisplaySize(PANEL_W, PANEL_H);
+      this.container.add(art);
+    }
+    this.dims = [];
+    for (let i = 0; i < 6; i++) {
+      const { x, y, w, h } = this.cellRect(i);
+      const dim = s.add.rectangle(x, y, w, h, 0x000000, 0.6).setOrigin(0, 0).setVisible(false);
+      this.container.add(dim);
+      this.dims.push(dim);
+    }
+
+    // Gold + message live in the art's empty black tail (content ends ~y402).
+    const cx = PANEL_X + PANEL_W / 2;
     this.goldText = s.add
-      .text(640, 170, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f4f1ea', resolution: UI_SCALE })
+      .text(cx, 440, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f5b301', fontStyle: 'bold', resolution: UI_SCALE })
       .setOrigin(0.5);
     this.message = s.add
-      .text(640, 570, '', { fontFamily: 'Inter, sans-serif', fontSize: '20px', color: '#f4f1ea', resolution: UI_SCALE })
+      .text(cx, 478, 'B to close, 1-6 to buy', { fontFamily: 'Inter, sans-serif', fontSize: '18px', color: '#f4f1ea', resolution: UI_SCALE })
       .setOrigin(0.5);
-
-    this.container.add([bg, title, this.goldText, this.message]);
-    this.rows = [];
-    this.icons = [];
-    for (let i = 0; i < ITEMS.length; i++) {
-      // Original per-item art (1-6.png), guarded if the texture is missing.
-      if (s.textures.exists(`item-${i + 1}`)) {
-        const icon = s.add.image(330, 215 + i * 58 + 20, `item-${i + 1}`);
-        icon.setDisplaySize(40, 40);
-        this.container.add(icon);
-        this.icons.push(icon);
-      } else {
-        this.icons.push(null);
-      }
-      const row = s.add.text(360, 215 + i * 58, '', {
-        fontFamily: 'Inter, sans-serif',
-        fontSize: '20px',
-        color: '#f4f1ea',
-        lineSpacing: 2,
-        resolution: UI_SCALE,
+    this.container.add([this.goldText, this.message]);
+    this.fallbackRows = null;
+    if (!s.textures.exists('shop-art')) {
+      // Text fallback: names + prices over the underlay.
+      this.fallbackRows = ITEMS.map((item, i) => {
+        const row = s.add
+          .text(PANEL_X + 30, 120 + i * 60, `${i + 1}. ${item.name} — ◎${item.price}`, {
+            fontFamily: 'Inter, sans-serif', fontSize: '20px', color: '#f4f1ea', resolution: UI_SCALE,
+          });
+        this.container.add(row);
+        return row;
       });
-      this.container.add(row);
-      this.rows.push(row);
     }
     this.refresh();
     this.container.setScrollFactor(1);
@@ -148,16 +160,12 @@ export class ShopPanel {
   refresh() {
     if (!this.open) return;
     const { money, owned } = this.getState();
-    this.goldText.setText(`Gold: ◎ ${money}`);
+    this.goldText.setText(`◎ ${money}`);
     ITEMS.forEach((item, i) => {
       const has = !item.consumable && owned.includes(item.key);
-      const tag = has ? '[OWNED]' : `◎${item.price}`;
-      this.rows[i].setText(
-        `${i + 1}. ${item.name} — ${tag}\n   ${this.statLine(item)}`
-      );
       const canAfford = item.price <= money;
-      this.rows[i].setColor(has || !canAfford ? '#5a6b7d' : '#f4f1ea');
-      this.icons[i]?.setAlpha(has || !canAfford ? 0.45 : 1);
+      this.dims[i]?.setVisible(has || !canAfford);
+      this.fallbackRows?.[i]?.setColor(has || !canAfford ? '#5a6b7d' : '#f4f1ea');
     });
   }
 }

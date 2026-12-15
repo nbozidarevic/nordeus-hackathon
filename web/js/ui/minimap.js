@@ -1,15 +1,8 @@
-// Corner minimap: readable-at-chaos navigation. Phaser is a global,
-// never imported. Camera-pinned, depth 1100 (above the HUD at 1000).
-//
-// Fixed 140x100 at top-right, exactly over Hud's navy placeholder rect
-// (x 1124..1264, y 48..148): this module draws OVER it, so the
-// integrator does not need to remove the placeholder — though removing
-// it is also fine.
-//
-// Background: 'minimap-quest' / 'minimap-rush' texture when the
-// integrator has preloaded assets/maps/{quest,rush}-minimap.png under
-// that key; otherwise a navy rect with a blue border. Dots + viewport
-// are redrawn on a Graphics layer every update().
+// Corner minimap, faithful to MiniMap.cs: the original 220x220 art at the
+// original scale (min(viewport)/1000 = 0.72 at 720p -> 158px), pinned to
+// the BOTTOM-LEFT, map dimmed to 50%, dots drawn as rects — towers blue,
+// barracks pink, creeps red 3x3, player green 3x3. No viewport rect (the
+// original has none). Phaser is a global, never imported.
 //
 // Wiring (integrator):
 //   // preload(): this.load.image('minimap-quest', 'assets/maps/quest-minimap.png');
@@ -19,51 +12,46 @@
 //   this.minimap.update({
 //     playerX: this.player.x, playerY: this.player.y,
 //     worldW: WORLD_WIDTH, worldH: WORLD_HEIGHT,
-//     camX: this.cameras.main.scrollX, camY: this.cameras.main.scrollY,
-//     viewW: 1280, viewH: 720,
-//     towers: alive tower centers as { x, y }, // drawn blue (MiniMap.cs)
-//     barracks: alive barrack centers as { x, y }, // drawn pink
-//     creepGroup: this.creeps.group, // live creeps drawn as red dots
+//     towers: alive towers as { x, y, size }, // blue rects
+//     barracks: alive barracks as { x, y, size }, // pink rects
+//     creepGroup: this.creeps.group, // live creeps as red 3x3
 //   });
 import { uiRootPos } from '../display.js';
-const WIDTH = 140;
-const HEIGHT = 100;
+// MiniMap.cs: d = min(ViewportY, ViewportX)/1000, art 220x220 at (0, H-h).
+const ART = 220;
+const SCALE = 720 / 1000;
+const SIZE = Math.round(ART * SCALE); // 158
 const DEPTH = 1100;
-// Hud placeholder: rectangle(1264, 48, 140, 100) origin (1, 0).
-const RIGHT = 1264;
-const TOP = 48;
 
 export class Minimap {
   constructor({ scene, mode = 'quest' }) {
     this.scene = scene;
     this.mode = mode;
-    this.x = RIGHT - WIDTH; // 1124
-    this.y = TOP; // 48
-    this.w = WIDTH;
-    this.h = HEIGHT;
+    this.x = 0;
+    this.y = 720 - SIZE; // 562
+    this.w = SIZE;
+    this.h = SIZE;
 
     const key = mode === 'rush' ? 'minimap-rush' : 'minimap-quest';
     if (scene.textures.exists(key)) {
-      // MiniMap.cs draws the map at 50% so the dots pop; same here.
       this.bg = scene.add
         .image(this.x + this.w / 2, this.y + this.h / 2, key)
         .setDisplaySize(this.w, this.h)
-        .setAlpha(0.55);
+        .setAlpha(0.5);
     } else {
       this.bg = scene.add.rectangle(
         this.x + this.w / 2,
         this.y + this.h / 2,
         this.w,
         this.h,
-        0x12283f
+        0x0b0b0d
       );
       this.bg.setStrokeStyle(2, 0x1e6fb8);
     }
     this.bg.setScrollFactor(1).setDepth(DEPTH);
     this.gfx = scene.add.graphics().setScrollFactor(1).setDepth(DEPTH + 1);
     // One world-locked container, re-pinned to the camera scroll by
-    // GameScene (scrollFactor-0 breaks under camera zoom); bg then dots,
-    // like the old depth order.
+    // GameScene (scrollFactor-0 breaks under camera zoom); bg then dots.
     const at = uiRootPos(scene);
     this.container = scene.add.container(at.x, at.y).setDepth(DEPTH).setScrollFactor(1);
     this.container.add([this.bg, this.gfx]);
@@ -75,15 +63,17 @@ export class Minimap {
     return { x: mx, y: my };
   }
 
+  dot(x, y, w, h) {
+    // Rect dots centered on the mapped point, matching the stretched
+    // footprint rects MiniMap.cs draws (no circle AA at this size).
+    this.gfx.fillRect(x - w / 2, y - h / 2, w, h);
+  }
+
   update({
     playerX = 0,
     playerY = 0,
     worldW = 1,
     worldH = 1,
-    camX = 0,
-    camY = 0,
-    viewW = 1280,
-    viewH = 720,
     towers = [],
     barracks = [],
     creepGroup = null,
@@ -91,45 +81,36 @@ export class Minimap {
     const g = this.gfx;
     g.clear();
 
-    // Viewport rect (white, translucent).
-    const tl = this.toMap(camX, camY, worldW, worldH);
-    const br = this.toMap(camX + viewW, camY + viewH, worldW, worldH);
-    g.lineStyle(1, 0xf4f1ea, 0.8);
-    g.strokeRect(tl.x, tl.y, Math.max(2, br.x - tl.x), Math.max(2, br.y - tl.y));
-
-    // MiniMap.cs colors: towers blue, barracks pink, creeps red 3x3.
-    // (All-red dots were invisible on our red maps; the dimmed bg + the
-    // original split palette fix that.)
+    // Towers (blue) and barracks (pink) as footprint-scaled rects.
     g.fillStyle(0x2f6df6, 1);
     for (const h of towers) {
       if (!h || typeof h.x !== 'number' || typeof h.y !== 'number') continue;
       const m = this.toMap(h.x, h.y, worldW, worldH);
-      g.fillCircle(m.x, m.y, 2.5);
+      const s = Math.max(3, ((h.size || 160) / worldW) * this.w);
+      this.dot(m.x, m.y, s, s);
     }
     g.fillStyle(0xff9ebb, 1);
     for (const h of barracks) {
       if (!h || typeof h.x !== 'number' || typeof h.y !== 'number') continue;
       const m = this.toMap(h.x, h.y, worldW, worldH);
-      g.fillCircle(m.x, m.y, 2.5);
+      const s = Math.max(3, ((h.size || 244) / worldW) * this.w);
+      this.dot(m.x, m.y, s, s);
     }
 
-    // MiniMap.cs creep dots (red 3x3): smaller than buildings so the two
-    // read apart. Iterates the live group — zero per-frame alloc.
+    // Creep dots (red 3x3). Iterates the live group — zero per-frame alloc.
     if (creepGroup) {
-      g.fillStyle(0xc9333b, 0.85);
+      g.fillStyle(0xc9333b, 1);
       for (const c of creepGroup.getChildren()) {
         if (!c.active) continue;
         const m = this.toMap(c.x, c.y, worldW, worldH);
-        g.fillCircle(m.x, m.y, 1.5);
+        this.dot(m.x, m.y, 3, 3);
       }
     }
 
-    // Player dot (bone white with gold ring).
+    // Player dot (playerMinimap.png green 3x3).
     const p = this.toMap(playerX, playerY, worldW, worldH);
-    g.fillStyle(0xf4f1ea, 1);
-    g.fillCircle(p.x, p.y, 3);
-    g.lineStyle(1, 0xf5b301, 1);
-    g.strokeCircle(p.x, p.y, 4);
+    g.fillStyle(0x22b14c, 1);
+    this.dot(p.x, p.y, 3, 3);
   }
 
   destroy() {

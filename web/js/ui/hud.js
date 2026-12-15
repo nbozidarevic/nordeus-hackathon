@@ -1,32 +1,44 @@
-// In-game HUD: all text + generated shapes, no art assets needed.
-// Fixed to the camera (scrollFactor 0), survives 100+ entities by design.
+// Bottom stats strip, faithful to StatsBar.cs: a translucent black bar with
+// the original info-bar.png labels and white value text (HP bare, XP
+// "n / m", LEVEL bare, DAMAGE "base+bonus", MONEY bare), plus owned item
+// icons (50px art at 0.52 scale). No top HUD — the original has none.
+// Phaser is a global, never imported.
 //
 // Usage:
 //   this.hud = new Hud({ scene: this });
-//   this.hud.update({ health, maxHealth, level, mode, guardiansAlive,
-//                     barracksAlive, money, xp, xpNext, owned, timeMs });
-
+//   this.hud.update({ health, level, xp, xpNext, money, owned, damage });
 import { UI_SCALE, uiRootPos } from '../display.js';
 
-// Short display names for owned-item keys (never show raw keys).
-const ITEM_SHORT = {
-  potion: 'Potion',
-  blaster: 'Blaster',
-  boots: 'Boots',
-  necklace: 'Necklace',
-  goggles: 'Goggles',
-  booster: 'Booster',
+// StatsBar.cs at 720p (d = 720/1000 = 0.72): strip height 40*d,
+// info panel 601*d wide starting at minimap width + 20.
+const SCALE = 720 / 1000;
+const STRIP_H = Math.round(40 * SCALE); // 29
+const STRIP_Y = 720 - STRIP_H; // 691
+const MMAP_W = 158; // minimap width; the strip starts here
+const PANEL_X = MMAP_W + 20;
+const PANEL_W = Math.round(601 * SCALE); // 433
+const TEXT_Y = Math.round(720 - 36 * SCALE); // 694
+const POS = {
+  hp: MMAP_W + 95 * SCALE, // 226
+  exp: MMAP_W + 230 * SCALE, // 324
+  level: MMAP_W + 405 * SCALE, // 450
+  dmg: MMAP_W + 525 * SCALE, // 536
+  money: MMAP_W + 640 * SCALE, // 619
 };
+// Item icons: x0 = 1000*d, art 50px at (d-0.2) scale, 3px gaps.
+const ITEM_X0 = 1000 * SCALE; // 720
+const ITEM_SCALE = SCALE - 0.2; // 0.52 -> 26px
+const ITEM_STEP = 50 * ITEM_SCALE + 3; // 29
+const ITEM_Y = Math.round(720 - 39 * SCALE); // 692
+const ITEM_KEY = { potion: 1, blaster: 2, boots: 3, necklace: 4, goggles: 5, booster: 6 };
 
 export class Hud {
   constructor({ scene }) {
     this.scene = scene;
     const s = scene;
     const depth = 1000;
-    // All HUD pieces live in one world-locked container: GameScene re-pins
-    // it to the camera scroll on every follow update (scrollFactor-0 breaks
-    // under camera zoom, so pinning replaces it). Creation order = draw
-    // order inside the container.
+    // One world-locked container, re-pinned to the camera scroll by
+    // GameScene (scrollFactor-0 breaks under camera zoom).
     const at = uiRootPos(s);
     this.container = s.add.container(at.x, at.y).setDepth(depth).setScrollFactor(1);
     const pin = (obj) => {
@@ -34,57 +46,33 @@ export class Hud {
       return obj.setScrollFactor(1).setDepth(depth);
     };
 
-    // Top-left: HP bar + level badge.
-    this.hpBack = pin(s.add.rectangle(16, 16, 260, 22, 0x0b0b0d).setOrigin(0, 0));
-    this.hpFill = pin(s.add.rectangle(18, 18, 256, 18, 0x46c93a).setOrigin(0, 0));
-    this.hpText = pin(
-      s.add.text(16, 42, '', { fontFamily: 'Inter, sans-serif', fontSize: '16px', color: '#f4f1ea', resolution: UI_SCALE })
-    );
-    // StatsBar.cs damage readout (base+bonus).
-    this.dmgText = pin(
-      s.add.text(16, 62, '', { fontFamily: 'Inter, sans-serif', fontSize: '16px', color: '#c9333b', fontStyle: 'bold', resolution: UI_SCALE })
-    );
-    this.levelBadge = pin(
-      s.add.text(290, 14, '', {
-        fontFamily: 'Inter, sans-serif',
-        fontSize: '24px',
-        color: '#f5b301',
-        fontStyle: 'bold',
-        resolution: UI_SCALE,
-      })
-    );
+    // Translucent black strip behind the panel + values.
+    this.strip = pin(s.add.rectangle(MMAP_W, STRIP_Y, 1280 - MMAP_W, STRIP_H, 0x000000, 0.5).setOrigin(0, 0));
+    // Original label art (HP | XP | LEVEL | DAMAGE | MONEY).
+    if (s.textures.exists('info-bar')) {
+      this.panel = pin(s.add.image(PANEL_X, STRIP_Y, 'info-bar').setOrigin(0, 0).setDisplaySize(PANEL_W, STRIP_H));
+    }
 
-    // Top-center: objective tracker.
-    this.objective = pin(
-      s.add
-        .text(640, 16, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f4f1ea', fontStyle: 'bold', resolution: UI_SCALE })
-        .setOrigin(0.5, 0)
-    );
+    const style = { fontFamily: 'Inter, sans-serif', fontSize: '15px', color: '#ffffff', resolution: UI_SCALE };
+    this.hpText = pin(s.add.text(POS.hp, TEXT_Y, '', style));
+    this.expText = pin(s.add.text(POS.exp, TEXT_Y, '', style));
+    this.levelText = pin(s.add.text(POS.level, TEXT_Y, '', style));
+    this.dmgText = pin(s.add.text(POS.dmg, TEXT_Y, '', style));
+    this.moneyText = pin(s.add.text(POS.money, TEXT_Y, '', style));
 
-    // Top-right: money + minimap placeholder.
-    this.moneyText = pin(
-      s.add
-        .text(1264, 16, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f5b301', fontStyle: 'bold', resolution: UI_SCALE })
-        .setOrigin(1, 0)
-    );
-    this.minimap = pin(s.add.rectangle(1264, 48, 140, 100, 0x12283f).setOrigin(1, 0));
-    this.minimap.setStrokeStyle(2, 0x1e6fb8);
+    // Owned item icons (the potion is consumable — never shown, like the
+    // original, which only draws player.items).
+    this.icons = [];
+    for (let i = 0; i < 6; i++) {
+      const icon = s.add.image(ITEM_X0 + i * ITEM_STEP, ITEM_Y, 'item-1').setOrigin(0, 0);
+      icon.setScale(ITEM_SCALE);
+      icon.setVisible(false);
+      pin(icon);
+      this.icons.push(icon);
+    }
 
-    // Bottom-center: XP bar + item icons (text glyphs).
-    this.xpBack = pin(s.add.rectangle(490, 686, 300, 14, 0x12283f).setOrigin(0, 0));
-    this.xpBack.setStrokeStyle(1, 0x1e6fb8);
-    this.xpFill = pin(s.add.rectangle(491, 687, 0, 12, 0x1e6fb8).setOrigin(0, 0));
-    // StatsBar.cs numeric XP readout (exp / next).
-    this.xpText = pin(
-      s.add.text(800, 684, '', { fontFamily: 'Inter, sans-serif', fontSize: '16px', color: '#1e6fb8', resolution: UI_SCALE })
-    );
-    this.itemsText = pin(
-      s.add
-        .text(640, 656, '', { fontFamily: 'Inter, sans-serif', fontSize: '18px', color: '#f4f1ea', resolution: UI_SCALE })
-        .setOrigin(0.5, 0)
-    );
-
-    // Low-HP vignette: full-screen red border, hidden by default.
+    // Low-HP vignette (a kindness the original lacks): full-screen red
+    // border, hidden by default.
     this.vignette = pin(s.add.rectangle(640, 360, 1280, 720));
     this.vignette.setStrokeStyle(48, 0xc9333b, 0.85);
     this.vignette.setFillStyle(0xc9333b, 0);
@@ -98,12 +86,7 @@ export class Hud {
   update(state) {
     const {
       health = 0,
-      maxHealth = 1,
       level = 1,
-      mode = 'quest',
-      guardiansAlive = 0,
-      guardiansTotal = 4,
-      barracksAlive = 0,
       money = 0,
       xp = 0,
       xpNext = 1,
@@ -111,29 +94,21 @@ export class Hud {
       damage = '',
     } = state;
 
-    const hpFrac = Math.max(0, Math.min(1, health / maxHealth));
-    this.hpFill.width = 256 * hpFrac;
-    this.hpFill.setFillStyle(hpFrac < 0.3 ? 0xc9333b : 0x46c93a);
-    this.hpText.setText(`HP ${Math.max(0, Math.ceil(health))}/${maxHealth}`);
-    this.levelBadge.setText(`Lv ${level}`);
-    this.dmgText.setText(damage ? `DMG ${damage}` : '');
+    this.hpText.setText(`${Math.max(0, Math.ceil(health))}`);
+    this.expText.setText(`${Math.floor(xp)} / ${xpNext}`);
+    this.levelText.setText(`${level}`);
+    this.dmgText.setText(damage);
+    this.moneyText.setText(`${money}`);
 
-    if (mode === 'rush') {
-      this.objective.setText(`Barracks left ${barracksAlive}`);
-    } else if (guardiansAlive > 0) {
-      this.objective.setText(
-        `Guardian towers ${guardiansTotal - guardiansAlive}/${guardiansTotal}`
-      );
-    } else {
-      this.objective.setText('Destroy the main barracks!');
-    }
-
-    this.moneyText.setText(`◎ ${money}`);
-
-    const xpFrac = Math.max(0, Math.min(1, xp / xpNext));
-    this.xpFill.width = 298 * xpFrac;
-    this.xpText.setText(`${Math.floor(xp)} / ${xpNext}`);
-    this.itemsText.setText(owned.length ? owned.map((k) => `[${ITEM_SHORT[k] ?? k}]`).join(' ') : '');
+    const shown = owned.filter((k) => k !== 'potion');
+    this.icons.forEach((icon, i) => {
+      const key = shown[i];
+      if (key && ITEM_KEY[key]) {
+        icon.setTexture(`item-${ITEM_KEY[key]}`).setVisible(true);
+      } else {
+        icon.setVisible(false);
+      }
+    });
   }
 
   destroy() {
