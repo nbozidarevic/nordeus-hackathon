@@ -19,9 +19,18 @@ export class BootScene extends Phaser.Scene {
     this.load.image('minimap-quest', 'assets/maps/quest-minimap.png');
     this.load.image('minimap-rush', 'assets/maps/rush-minimap.png');
     this.load.image('bullet-player', 'assets/sprites/bullet01.png');
+    this.load.image('bullet-player-2', 'assets/sprites/bullet02.png');
+    this.load.image('bullet-player-3', 'assets/sprites/bullet03.png');
     this.load.image('bullet-tower', 'assets/sprites/tower-bullet.png');
     this.load.image('bullet-enemy', 'assets/sprites/triangle-bullet.png');
     this.load.image('bullet-cloud', 'assets/sprites/cloud-bullet.png');
+    this.load.image('range-ring', 'assets/sprites/range.png');
+    this.load.image('item-1', 'assets/sprites/1.png');
+    this.load.image('item-2', 'assets/sprites/2.png');
+    this.load.image('item-3', 'assets/sprites/3.png');
+    this.load.image('item-4', 'assets/sprites/4.png');
+    this.load.image('item-5', 'assets/sprites/5.png');
+    this.load.image('item-6', 'assets/sprites/6.png');
     // Original 2013 animation sheets (animated in-game via fx/anims.js).
     this.load.spritesheet('player', 'assets/sprites/player_sprite.png', { frameWidth: 50, frameHeight: 50 });
     this.load.spritesheet('creep-fourway', 'assets/sprites/4way-sprite.png', { frameWidth: 50, frameHeight: 50 });

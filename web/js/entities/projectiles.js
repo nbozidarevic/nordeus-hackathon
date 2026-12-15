@@ -27,6 +27,10 @@ export class ProjectilePool {
   fire({ x, y, angle, speed, range, damage, isPlayer, texture, source }) {
     const bullet = this.group.get(x, y, texture);
     if (!bullet) return null; // pool exhausted — drop the shot, never crash
+    // Pooled members keep their first texture: switch + resize the body so
+    // mixed tiers (9px..35px bullet sheets) collide right on reuse.
+    bullet.setTexture(texture);
+    if (bullet.body) bullet.body.setSize(bullet.width, bullet.height);
     bullet.setActive(true).setVisible(true);
     if (bullet.body) bullet.body.setEnable(true);
     bullet.isPlayer = isPlayer;

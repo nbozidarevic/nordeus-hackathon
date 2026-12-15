@@ -74,15 +74,22 @@ describe('collision', () => {
   });
 
   it('reads body centers and re-syncs bodies (null-safe stubs)', () => {
-    const position = { x: 100, y: 200, set(x, y) { this.x = x; this.y = y; } };
-    const prev = { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; } };
-    const body = { position, prev, halfWidth: 25, halfHeight: 25 };
+    const makeBody = () => {
+      const position = { x: 100, y: 200, set(x, y) { this.x = x; this.y = y; } };
+      const prev = { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; } };
+      return { position, prev, halfWidth: 25, halfHeight: 25, width: 50, height: 50 };
+    };
+    const body = makeBody();
     assert.deepEqual(bodyCenter(body), { x: 125, y: 225 });
     assert.equal(bodyCenter(null), null);
     assert.equal(bodyCenter({}), null);
-    syncBodyToSprite({ x: 130, y: 230, body });
-    assert.deepEqual([position.x, position.y], [105, 205]);
-    assert.deepEqual([prev.x, prev.y], [105, 205]);
+    syncBodyToSprite({ x: 130, y: 230, width: 50, height: 50, originX: 0.5, originY: 0.5, body });
+    assert.deepEqual([body.position.x, body.position.y], [105, 205]);
+    assert.deepEqual([body.prev.x, body.prev.y], [105, 205]);
+    // Eye origin (0.5, 0.66): frame top-left, not position minus half.
+    const eye = makeBody();
+    syncBodyToSprite({ x: 130, y: 230, width: 50, height: 50, originX: 0.5, originY: 33 / 50, body: eye });
+    assert.deepEqual([eye.position.x, eye.position.y], [105, 197]);
     syncBodyToSprite(null); // must not throw
     syncBodyToSprite({}); // must not throw
   });

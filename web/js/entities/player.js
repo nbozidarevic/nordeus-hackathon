@@ -26,6 +26,10 @@ const MUZZLE_OFFSET = 33; // spawn shots a ship-length ahead, like Player.Fire
 const LEVEL_UP_SECONDS = 2.0;
 const WALL_RADIUS = 25; // half the 50px ship, for wall collision
 
+// Offset from the sprite position (the eye, via origin) to the frame
+// top-left — the original's absolutePosition. Towers anchor range here.
+export const PLAYER_TOPLEFT_OFFSET = { x: 25, y: 33 };
+
 export class Player {
   constructor(scene, x, y, { projectiles, runState, owned = [], maxHealth = null } = {}) {
     this.scene = scene;
@@ -41,13 +45,17 @@ export class Player {
     this.health = this.maxHealth;
 
     this.sprite = scene.physics.add.sprite(x, y, 'player');
+    // Eye pivot (25, 33): the original rotates, aims, and spawns shots
+    // from the eye, so the origin pins it to the sprite position.
+    this.sprite.setOrigin(25 / 50, 33 / 50);
     this.sprite.setDepth(10);
     this.sprite.setCollideWorldBounds(true);
     this.sprite.playerRef = this;
     // Pre-physics position for wall resolves (GameScene calls
-    // resolveWalls before update, when positions are post-step).
+    // resolveWalls before update, when positions are post-step), in
+    // frame-center coordinates (the spawn is the eye, eyeDy below).
     this.preX = x;
-    this.preY = y;
+    this.preY = y - (this.sprite.originY - 0.5) * this.sprite.height;
 
     this.cursors = scene.input.keyboard.createCursorKeys();
     this.wasd = scene.input.keyboard.addKeys('W,A,S,D');
@@ -70,6 +78,22 @@ export class Player {
       .setDepth(20)
       .setVisible(false);
     this.levelUpTimer = 0;
+
+    // Range ring (Map.cs): the original range.png stretched to a
+    // 2*(range+50) box around the ship. Guarded: hidden without art.
+    this.rangeRing = scene.textures.exists('range-ring')
+      ? scene.add.image(x, y, 'range-ring').setDepth(9)
+      : null;
+    this.syncRangeRing();
+  }
+
+  // Keep the ring centered on the ship and sized to the current range
+  // stat (it grows with levels and Goggles).
+  syncRangeRing() {
+    if (!this.rangeRing) return;
+    const d = (this.shotRange() + 50) * 2;
+    this.rangeRing.setPosition(this.sprite.x, this.sprite.y);
+    this.rangeRing.setDisplaySize(d, d);
   }
 
   get alive() {
@@ -106,18 +130,26 @@ export class Player {
 
   // Wall resolve (port of Player fCollisionWithMap response): slide the
   // post-physics position against the pre-step one, axis by axis. Reads
-  // the BODY (fresh — sprites are one step stale in scene.update) and
-  // writes both body and sprite. No-op without a grid (rush).
+  // the BODY (fresh — sprites are one step stale in scene.update).
+  // Everything here is in frame-center coordinates; the sprite position
+  // (the eye) sits eyeDy below the center, converted on assignment.
+  // No-op without a grid (rush).
   resolveWalls(grid) {
     if (!grid) return;
     const s = this.sprite;
-    const at = bodyCenter(s.body) ?? { x: s.x, y: s.y };
+    const at = bodyCenter(s.body) ?? { x: s.x, y: s.y - this.eyeDy() };
     const to = slideMove(grid, this.preX, this.preY, at.x, at.y, WALL_RADIUS);
     this.preX = to.x;
     this.preY = to.y;
     if (to.x === at.x && to.y === at.y) return;
-    s.setPosition(to.x, to.y);
+    s.setPosition(to.x, to.y + this.eyeDy());
     syncBodyToSprite(s);
+  }
+
+  // Sprite position (eye) minus frame center, from the origin. Zero for
+  // centered sprites; 8px for the ship's (0.5, 0.66) eye origin.
+  eyeDy() {
+    return (this.sprite.originY - 0.5) * this.sprite.height;
   }
 
   // Bullet tier from Player.Fire: tier 2 at level 5, tier 3 at level 10 or
@@ -165,7 +197,8 @@ export class Player {
       this.fire(world.x, world.y);
     }
 
-    // Health bar follows the ship.
+    // Range ring + health bar follow the ship.
+    this.syncRangeRing();
     const frac = Math.max(0, this.health / this.maxHealth);
     this.barBg.setPosition(this.sprite.x, this.sprite.y - 40);
     this.barRed.setPosition(this.sprite.x, this.sprite.y - 40);
@@ -188,6 +221,7 @@ export class Player {
     const dy = targetY - this.sprite.y;
     if (Math.hypot(dx, dy) < 0.1) return;
     const angle = Math.atan2(dy, dx);
+    const tier = this.shotTier();
     const bullet = this.projectiles.fire({
       x: this.sprite.x + Math.cos(angle) * MUZZLE_OFFSET,
       y: this.sprite.y + Math.sin(angle) * MUZZLE_OFFSET,
@@ -196,11 +230,10 @@ export class Player {
       range: this.shotRange(),
       damage: this.shotDamage(),
       isPlayer: true,
-      texture: 'bullet-player',
+      texture: tier === 3 ? 'bullet-player-3' : tier === 2 ? 'bullet-player-2' : 'bullet-player',
     });
     if (bullet) {
-      const tier = this.shotTier();
-      bullet.setTint(tier === 3 ? 0xf5b301 : tier === 2 ? 0x1e6fb8 : 0xffffff);
+      bullet.clearTint();
       this.scene.juice?.muzzle(bullet.x, bullet.y, angle);
       this.scene.synth?.play('shoot');
     }
@@ -247,7 +280,9 @@ export class Player {
     const amps = this.owned.map((k) => itemByKey(k)?.expAmplify ?? 0);
     this.experience += xpGain(dropExp, amps);
     this.runState?.onKill({ exp: dropExp, money: dropMoney });
-    while (this.experience >= this.nextLevel) {
+    // One level per kill like the original (`if`, not `while`); the
+    // remainder carries toward the next threshold instead of resetting.
+    if (this.experience >= this.nextLevel) {
       this.levelUp();
     }
   }

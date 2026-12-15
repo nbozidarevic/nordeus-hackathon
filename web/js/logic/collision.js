@@ -72,10 +72,18 @@ export function bodyCenter(body) {
 
 // Re-sync an Arcade body after its sprite was teleported by a wall
 // resolve. Arcade overwrites sprite positions from bodies every step,
-// so moving the sprite alone would be lost.
+// so moving the sprite alone would be lost. Origin-aware: the frame
+// top-left sits at position minus origin*size (the player rotates about
+// its eye at origin (0.5, 0.66)), with the body centered in the frame.
 export function syncBodyToSprite(sprite) {
   const body = sprite?.body;
   if (!body || !body.position) return;
-  body.position.set(sprite.x - body.halfWidth, sprite.y - body.halfHeight);
+  const w = sprite.width ?? body.width;
+  const h = sprite.height ?? body.height;
+  const ox = sprite.originX ?? 0.5;
+  const oy = sprite.originY ?? 0.5;
+  const fx = sprite.x - ox * w;
+  const fy = sprite.y - oy * h;
+  body.position.set(fx + (w - body.width) / 2, fy + (h - body.height) / 2);
   if (body.prev) body.prev.set(body.position.x, body.position.y);
 }
