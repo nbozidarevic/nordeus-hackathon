@@ -26,7 +26,7 @@ Skipped as unused/non-web-ready: `bullet.png` (122-byte dot, superseded by
 (`map1-overlay`, `map2-overlay`, `rush-overlay` — loaded but never drawn by
 `Map.Draw` in the original), `map1.png`, `map2.png` and their minimaps
 (superseded levels; Quest uses `mapa3`, Rush uses `rush` per
-`InGameScreen.cs`). (`song.mp3` ships under Audio below.)
+`InGameScreen.cs`). (`song-loop.wav` ships under Audio below.)
 
 ## Derived maps (same team art, compressed for web)
 
@@ -64,10 +64,12 @@ contains.
 
 ## Audio
 
-- `audio/song.mp3` (703 KB) — the original music track, copied
-  byte-identical from `original/HackathonContent/Assets/song.mp3` with
-  the team's permission (the team built the game; the track's own
-  artist is unknown — file tags carry only converter metadata). Loops
-  in both modes; see `audio/PLAN.md`.
+- `audio/song-loop.wav` (8.4 MB, 43.5 s) — the original music track
+  (Khachaturian's Sabre Dance excerpt), edited for seamless looping from
+  `original/HackathonContent/Assets/song.mp3` with the team's permission
+  (the team built the game): 520 ms of leading dead air trimmed, cut on a
+  downbeat at 44.02 s, tail crossfaded into the head over 200 ms. The
+  unedited mp3 stays preserved in `original/`. Loops in both modes with
+  `loopStart` at the crossfade; see `audio/PLAN.md`.
 - SFX are 100% WebAudio-synthesized at runtime (`web/js/audio/`,
   patch tables in `tuning.js`) — no binaries, nothing to attribute.

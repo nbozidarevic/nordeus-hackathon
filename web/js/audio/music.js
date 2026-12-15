@@ -1,9 +1,10 @@
-// Music: the original song.mp3 looped through the music bus, with the
-// generative dark-synth sequencer (~140 BPM, bass + arp + hats, A minor)
-// as a fallback when the file can't load. Same API either way:
-// start(mode)/stop(), setTension(bool) for the low-HP brighter variant
-// (a lowpass sweep on the mp3, tempo+filter on the sequencer). No-ops
-// safely without AudioContext.
+// Music: the original song (Sabre Dance excerpt) as a seamless
+// song-loop.wav through the music bus, with the generative dark-synth
+// sequencer (~140 BPM, bass + arp + hats, A minor) as a fallback when
+// the file can't load. Same API either way: start(mode)/stop(),
+// setTension(bool) for the low-HP brighter variant (a lowpass sweep on
+// the wav, tempo+filter on the sequencer). No-ops safely without
+// AudioContext.
 
 import {
   LOOKAHEAD_S,
@@ -15,8 +16,33 @@ import {
   stepDuration,
 } from './tuning.js';
 
-const SONG_URL = 'assets/audio/song.mp3';
+const SONG_URL = 'assets/audio/song-loop.wav';
 const FILTER_BASE_HZ = 2400;
+// The wav's tail crossfades into its head over the first 200ms (baked at
+// render time), so the loop jumps back to 0.2s, not 0: the opening attack
+// plays once, then the body repeats with a sample-continuous seam.
+export const LOOP_START_S = 0.2;
+
+// Page-load preload (called from main.js before anything boots): the
+// fetch runs while fonts/scenes load, so the first gesture only pays
+// for decode (~0.2s, not the 1-2s fetch). Module-scoped: shared across
+// scene restarts. Bytes are sliced per decode (decodeAudioData detaches).
+let songPreload = null;
+export function preloadSong() {
+  if (typeof fetch === 'undefined') return Promise.reject(new Error('no fetch'));
+  if (!songPreload) {
+    songPreload = (async () => {
+      const res = await fetch(SONG_URL);
+      if (!res.ok) throw new Error(`song ${res.status}`);
+      return res.arrayBuffer();
+    })();
+    // A failed load must be retryable on the next start().
+    songPreload.catch(() => {
+      songPreload = null;
+    });
+  }
+  return songPreload;
+}
 
 export class Music {
   constructor(mixer) {
@@ -24,15 +50,14 @@ export class Music {
     this.mode = 'quest';
     this.tension = false;
     this.playing = false;
-    this.backend = null; // 'mp3' | 'seq' once started
+    this.backend = null; // 'wav' | 'seq' once started
     this._step = 0;
     this._nextTime = 0;
     this._timer = null;
     this._filter = null;
     this._noiseBuffer = null;
     this._source = null;
-    this._songBuffer = null; // decoded mp3, cached across start/stop
-    this._songPromise = null;
+    this._songBuffer = null; // decoded song, cached across start/stop
     this._token = 0; // start/stop generation guard for pending loads
   }
 
@@ -44,9 +69,9 @@ export class Music {
     const token = ++this._token;
     this.mode = mode;
     try {
-      await this._startMp3(ctx, token);
+      await this._startSong(ctx, token);
       if (token !== this._token) return false; // stopped while loading
-      this.backend = 'mp3';
+      this.backend = 'wav';
     } catch {
       if (token !== this._token) return false;
       this._startSeq(ctx);
@@ -57,7 +82,7 @@ export class Music {
   }
 
   stop() {
-    this._token++; // invalidates any pending mp3 load
+    this._token++; // invalidates any pending song load
     if (this._timer !== null) {
       clearInterval(this._timer);
       this._timer = null;
@@ -103,27 +128,19 @@ export class Music {
     this._filter.connect(this.mixer.musicBus);
   }
 
-  async _startMp3(ctx, token) {
+  async _startSong(ctx, token) {
     if (!this._songBuffer) {
-      if (!this._songPromise) {
-        this._songPromise = (async () => {
-          const res = await fetch(SONG_URL);
-          if (!res.ok) throw new Error(`song ${res.status}`);
-          const data = await res.arrayBuffer();
-          return ctx.decodeAudioData(data);
-        })();
-        // A failed load must be retryable on the next start().
-        this._songPromise.catch(() => {
-          this._songPromise = null;
-        });
-      }
-      this._songBuffer = await this._songPromise;
+      // Bytes come from the page-load preload (already in flight); slice
+      // because decodeAudioData detaches its input.
+      const bytes = (await preloadSong()).slice(0);
+      this._songBuffer = await ctx.decodeAudioData(bytes);
     }
     if (token !== this._token) return;
     this._makeFilter(ctx);
     this._source = ctx.createBufferSource();
     this._source.buffer = this._songBuffer;
     this._source.loop = true;
+    this._source.loopStart = LOOP_START_S;
     this._source.connect(this._filter);
     this._source.start();
   }

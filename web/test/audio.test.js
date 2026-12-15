@@ -182,3 +182,24 @@ describe('audio tuning: volume / mute logic', () => {
     assert.equal(shouldDropVoice(99), true);
   });
 });
+
+describe('song-loop.wav asset', () => {
+  it('is a valid stereo 48kHz loop of ~43.5s', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const url = await import('node:url');
+    const root = path.dirname(path.dirname(url.fileURLToPath(import.meta.url)));
+    const buf = fs.readFileSync(path.join(root, 'assets/audio/song-loop.wav'));
+    const str = (o, n) => buf.subarray(o, o + n).toString('ascii');
+    assert.equal(str(0, 4), 'RIFF');
+    assert.equal(str(8, 4), 'WAVE');
+    assert.equal(str(12, 4), 'fmt ');
+    assert.equal(buf.readUInt16LE(20), 1); // PCM
+    assert.equal(buf.readUInt16LE(22), 2); // stereo
+    assert.equal(buf.readUInt32LE(24), 48000);
+    assert.equal(buf.readUInt16LE(34), 16); // 16-bit
+    const dataBytes = buf.readUInt32LE(40);
+    const seconds = dataBytes / (48000 * 2 * 2);
+    assert.ok(Math.abs(seconds - 43.51) < 0.5, `loop is ${seconds}s`);
+  });
+});

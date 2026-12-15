@@ -89,3 +89,17 @@ working, low-HP tension becomes a lowpass sweep) and falls back to the
 generative sequencer above when the file can't load — so the sequencer
 code and its tests stay live as the offline path. `ATTRIBUTION.md`
 records the file.
+
+## Shipped (2026-12-15, seamless loop + instant start)
+
+The mp3 is superseded by **`song-loop.wav`** (8.4 MB, 43.51 s, stereo
+48 kHz/16-bit), rendered from the original: 520 ms leading dead air
+trimmed, cut on a detected downbeat (193.5 BPM grid) at 44.02 s, tail
+crossfaded into the head over 200 ms equal-power (peak 0.95, no
+clipping; seam step 0.014, inaudible). `music.js` loops it with
+`loopStart = 0.2` so the opening attack plays once and the body repeats
+gaplessly forever; MP3 was dropped because encoder padding forbids
+sample-exact loops. Startup: `main.js` preloads the bytes at page load
+(first gesture pays decode only, ~76 ms vs 1–2 s), and the GameScene
+unlock runs strictly once — separate click/key starters used to restart
+the song on the first shot. The unedited mp3 stays in `original/`.

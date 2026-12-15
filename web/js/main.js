@@ -4,6 +4,11 @@ import { MenuScene } from './scenes/MenuScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { EndScene } from './scenes/EndScene.js';
 import { GAME_HEIGHT, GAME_WIDTH } from './display.js';
+import { preloadSong } from './audio/music.js';
+
+// Song bytes start loading with the page (not the game) so the first
+// gesture only pays for decode. Fire-and-forget: start() retries.
+preloadSong().catch(() => {});
 
 // Wait for the vendored display/body fonts so canvas text renders in them
 // on the first paint. Falls back to system fonts if loading fails.

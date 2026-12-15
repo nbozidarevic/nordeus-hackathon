@@ -67,11 +67,15 @@ export class GameScene extends Phaser.Scene {
     this.juice = new Juice(this);
 
     // Audio starts on the first gesture (autoplay policy) with the
-    // mode's music loop.
+    // mode's music loop. Strictly once: separate pointer/key listeners
+    // used to each start it, so the first shot restarted the song.
     this.mixer = new Mixer();
     this.synth = new Synth(this.mixer);
     this.music = new Music(this.mixer);
+    let audioUnlocked = false;
     const unlockAudio = () => {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
       this.mixer.unlock();
       this.music.start(modeKey);
     };
