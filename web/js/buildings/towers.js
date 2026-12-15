@@ -1,4 +1,6 @@
 import { TOWER_FIRE_INTERVAL_S, TOWER_RANGE_PX, TOWER_SIZE } from '../logic/waves.js';
+import { HEALTH_BAR_SECONDS } from '../entities/creeps.js';
+import { PLAYER_TOPLEFT_OFFSET } from '../entities/player.js';
 
 // Enemy towers: static arcade-physics bodies that shoot the player when in
 // range. Firing cadence/range come from logic/waves.js (Tower.cs port).
@@ -20,6 +22,8 @@ export class Towers {
   create(layout) {
     const scene = this.scene;
     this.group = scene.physics.add.staticGroup();
+    // One shared layer for the Building.cs 5s-after-hit HP bars.
+    this.healthGfx = scene.add.graphics().setDepth(6);
     this.list = [];
 
     for (const t of layout) {
@@ -43,6 +47,9 @@ export class Towers {
         maxHp: t.hp,
         guardian: !!t.guardian,
         fireTimer: 0,
+        lastHitAt: -99,
+        x: t.x, // top-left, for the original's top-left range anchor
+        y: t.y,
         cx,
         cy,
       });
@@ -57,11 +64,31 @@ export class Towers {
       t.fireTimer += dt;
       if (t.fireTimer < TOWER_FIRE_INTERVAL_S) continue;
       t.fireTimer = 0;
-      const dx = playerX - t.cx;
-      const dy = playerY - t.cy;
+      // Original measures top-left to top-left (absolutePosition), with
+      // layout x/y already top-lefts — centers would shift edge cases.
+      const dx = playerX - PLAYER_TOPLEFT_OFFSET.x - t.x;
+      const dy = playerY - PLAYER_TOPLEFT_OFFSET.y - t.y;
       if (Math.hypot(dx, dy) > TOWER_RANGE_PX) continue;
       if (Math.hypot(dx, dy) < 0.1) continue;
       this.enemyShots(t.cx, t.cy, Math.atan2(dy, dx));
+    }
+    this.drawHealth(this.scene.time.now / 1000);
+  }
+
+  // Building.cs HP bars: black Widthx7 frame above the tower, green fill
+  // (red at <=20%), shown 5s after a hit. Shared layer, redrawn per frame.
+  drawHealth(nowSeconds) {
+    const gfx = this.healthGfx;
+    gfx.clear();
+    for (const t of this.list) {
+      if (t.hp <= 0 || t.hp >= t.maxHp) continue;
+      if (nowSeconds - t.lastHitAt > HEALTH_BAR_SECONDS) continue;
+      const x = t.cx - TOWER_SIZE / 2;
+      const y = t.cy - TOWER_SIZE / 2 - 14;
+      const frac = t.hp / t.maxHp;
+      gfx.fillStyle(0x0b0b0d, 1).fillRect(x, y, TOWER_SIZE, 7);
+      gfx.fillStyle(frac > 0.2 ? 0x46c93a : 0xc9333b, 1);
+      gfx.fillRect(x + 1, y + 1, (TOWER_SIZE - 2) * frac, 5);
     }
   }
 
@@ -69,6 +96,7 @@ export class Towers {
   damage(tower, amount) {
     if (!tower || tower.hp <= 0) return false;
     tower.hp -= amount;
+    tower.lastHitAt = this.scene.time.now / 1000;
     if (tower.hp > 0) {
       tower.sprite.setTintFill?.(0xffffff);
       this.scene.time.delayedCall(60, () => tower.sprite.clearTint?.());

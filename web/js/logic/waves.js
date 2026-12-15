@@ -53,6 +53,7 @@ export const GUARDIAN_HP = 1500; // the 4 main ("glavni") towers
 export const BARRACK_SIZE = 244;
 export const BARRACK_HP_QUEST = 500; // default health param
 export const MAIN_BARRACK_HP = 5000; // the quest "glavni" barracks
+export const MAIN_BARRACK_SIZE = 320; // barrackGlavni.png is 320x320, not 244
 
 // Positions are top-left corners in world px, exactly as in
 // InGameScreen.InitializeBuildings (arithmetic resolved).
@@ -70,9 +71,8 @@ export const QUEST_BARRACKS = [
   { x: 45, y: 3800, hp: BARRACK_HP_QUEST, main: false },
   { x: 1673, y: 2265, hp: BARRACK_HP_QUEST, main: false },
   { x: 3257, y: 1813, hp: BARRACK_HP_QUEST, main: false },
-  // Main barracks: original centers its texture on (3300, 515); the texture
-  // size is unknown here so it uses the standard barracks footprint.
-  { x: 3300 - BARRACK_SIZE / 2, y: 515 - BARRACK_SIZE / 2, hp: MAIN_BARRACK_HP, main: true },
+  // Main barracks: 320x320 (barrackGlavni.png) centered on (3300, 515).
+  { x: 3300 - MAIN_BARRACK_SIZE / 2, y: 515 - MAIN_BARRACK_SIZE / 2, hp: MAIN_BARRACK_HP, main: true },
 ];
 
 // Rush: 8 barracks with the original 1000/2000 HP table.

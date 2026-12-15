@@ -101,7 +101,7 @@ describe('waves (ported from Barrack.cs / Tower.cs / InGameScreen)', () => {
         [45, 3800, 500, false],
         [1673, 2265, 500, false],
         [3257, 1813, 500, false],
-        [3178, 393, 5000, true],
+        [3140, 355, 5000, true],
       ]
     );
   });

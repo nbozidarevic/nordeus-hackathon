@@ -1,5 +1,6 @@
 import { mainBarracksVulnerable } from '../logic/modes.js';
-import { BARRACK_SIZE, SPAWN_INTERVAL_S } from '../logic/waves.js';
+import { HEALTH_BAR_SECONDS } from '../entities/creeps.js';
+import { BARRACK_SIZE, MAIN_BARRACK_SIZE, SPAWN_INTERVAL_S } from '../logic/waves.js';
 
 // Enemy barracks: static arcade-physics bodies with HP that spawn a creep
 // wave every 15s via an injected callback the scene provides.
@@ -30,19 +31,22 @@ export class Barracks {
   create(layout) {
     const scene = this.scene;
     this.group = scene.physics.add.staticGroup();
+    // One shared layer for the Building.cs 5s-after-hit HP bars.
+    this.healthGfx = scene.add.graphics().setDepth(6);
     this.list = [];
 
     for (const b of layout) {
       const key = b.main ? 'barracks-main' : 'barracks';
-      const cx = b.x + BARRACK_SIZE / 2;
-      const cy = b.y + BARRACK_SIZE / 2;
+      const size = b.main ? MAIN_BARRACK_SIZE : BARRACK_SIZE;
+      const cx = b.x + size / 2;
+      const cy = b.y + size / 2;
       let body;
       if (scene.textures.exists(key)) {
         body = scene.add.sprite(cx, cy, key);
-        body.setDisplaySize(BARRACK_SIZE, BARRACK_SIZE);
+        body.setDisplaySize(size, size);
       } else {
         // Generated fallback: dark red block, bone outline for the main one.
-        body = scene.add.rectangle(cx, cy, BARRACK_SIZE, BARRACK_SIZE, 0x7a1f24);
+        body = scene.add.rectangle(cx, cy, size, size, 0x7a1f24);
         body.setStrokeStyle(8, b.main ? 0xf4f1ea : 0x0b0b0d);
       }
       this.group.add(body);
@@ -51,6 +55,8 @@ export class Barracks {
         sprite: body,
         hp: b.hp,
         maxHp: b.hp,
+        size,
+        lastHitAt: -99,
         main: !!b.main,
         // Original starts the timer full (first wave at once); a delay
         // holds it back so the player gets breathing room.
@@ -72,6 +78,24 @@ export class Barracks {
         this.spawnCreeps(b);
       }
     }
+    this.drawHealth(this.scene.time.now / 1000);
+  }
+
+  // Building.cs HP bars: black Widthx7 frame above the barracks, green
+  // fill (red at <=20%), shown 5s after a hit. Shared layer, per frame.
+  drawHealth(nowSeconds) {
+    const gfx = this.healthGfx;
+    gfx.clear();
+    for (const b of this.list) {
+      if (b.hp <= 0 || b.hp >= b.maxHp) continue;
+      if (nowSeconds - b.lastHitAt > HEALTH_BAR_SECONDS) continue;
+      const x = b.cx - b.size / 2;
+      const y = b.cy - b.size / 2 - 14;
+      const frac = b.hp / b.maxHp;
+      gfx.fillStyle(0x0b0b0d, 1).fillRect(x, y, b.size, 7);
+      gfx.fillStyle(frac > 0.2 ? 0x46c93a : 0xc9333b, 1);
+      gfx.fillRect(x + 1, y + 1, (b.size - 2) * frac, 5);
+    }
   }
 
   isVulnerable(barrack) {
@@ -84,6 +108,7 @@ export class Barracks {
     if (!barrack || barrack.hp <= 0) return 'dead';
     if (!this.isVulnerable(barrack)) return 'invulnerable';
     barrack.hp -= amount;
+    barrack.lastHitAt = this.scene.time.now / 1000;
     if (barrack.hp > 0) {
       barrack.sprite.setTintFill?.(0xffffff);
       this.scene.time.delayedCall(60, () => barrack.sprite.clearTint?.());

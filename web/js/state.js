@@ -4,11 +4,12 @@
 
 import { modeByKey } from './logic/modes.js';
 
-// Player spawn positions as sprite centers. The original Player ctor sets
+// Player spawn positions as sprite positions (the eye at frame (25, 33),
+// which the origin pins to the position). The original Player ctor sets
 // top-left (1109, 3065) in quest and (2048-25, 2048-25) in rush.
 export const PLAYER_STARTS = {
-  quest: { x: 1109, y: 3065 },
-  rush: { x: 2023, y: 2023 },
+  quest: { x: 1134, y: 3098 },
+  rush: { x: 2048, y: 2056 },
 };
 
 export class RunState {
