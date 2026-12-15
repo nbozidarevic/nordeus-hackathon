@@ -308,8 +308,11 @@ export class GameScene extends Phaser.Scene {
   update(time, delta) {
     if (this.over) return;
     // Overlays freeze the world but never the HUD — readouts stay live.
+    // Player followers (range ring, health bar) also stay live so shop
+    // purchases reflect the moment they're bought, not on close.
     if (this.shop.isOpen || this.pause.isOpen) {
       this.refreshHud();
+      this.player.syncFollowers(0);
       return;
     }
     const dt = Math.min(delta / 1000, 0.05);

@@ -234,9 +234,14 @@ export class Player {
       this.fireTimer = 0;
       this.fire(world.x, world.y);
     }
+    this.syncFollowers(dt);
+  }
 
-    // Range ring + health bar follow the ship (fresh center, not the
-    // one-step-stale sprite — see shipCenter).
+  // Range ring + health bar + level-up text follow the ship (fresh
+  // center, not the one-step-stale sprite — see shipCenter). Split out
+  // so shop purchases (range, heals) reflect instantly while the shop
+  // overlay freezes the rest of the world.
+  syncFollowers(dt) {
     this.syncRangeRing();
     const frac = Math.max(0, this.health / this.maxHealth);
     const c = this.shipCenter();
