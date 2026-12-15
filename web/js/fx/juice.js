@@ -155,13 +155,21 @@ export class Juice {
    * Level-up camera punch: zoom to 1.06x the base zoom and back over 200ms.
    * Restores the base zoom exactly (2 on hidpi, 1 otherwise); safe to call
    * mid-shake (shake uses offset, not zoom).
+   *
+   * The way back runs on a timer, not the zoom-in's onUpdate: overlapping
+   * pops replace the effect so its completion callback never fires (and
+   * `progress === 1` is float-rare anyway), which used to wedge the zoom
+   * at 1.06x — cropping the world and pushing the minimap/HUD off-view.
+   * Absolute targets converge no matter how pops overlap.
    */
   levelUpPop() {
     if (!this.active) return;
     const cam = this.scene?.cameras?.main;
     if (!cam || typeof cam.zoomTo !== 'function') return;
-    cam.zoomTo(UI_SCALE * LEVEL_UP_ZOOM, LEVEL_UP_HALF_MS, 'Sine.easeIn', false, (camera, progress) => {
-      if (progress === 1 && this.active) camera.zoomTo(UI_SCALE, LEVEL_UP_HALF_MS, 'Sine.easeOut');
+    cam.zoomTo(UI_SCALE * LEVEL_UP_ZOOM, LEVEL_UP_HALF_MS, 'Sine.easeIn');
+    this.scene.time.delayedCall(LEVEL_UP_HALF_MS, () => {
+      if (!this.active) return;
+      cam.zoomTo(UI_SCALE, LEVEL_UP_HALF_MS, 'Sine.easeOut');
     });
   }
 

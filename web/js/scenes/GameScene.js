@@ -5,7 +5,7 @@
 
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/paths.js';
 import { UI_SCALE, uiRootPos } from '../display.js';
-import { CREEP_TYPES } from '../entities/creeps.js';
+import { CREEP_TYPES, creepHealthAt } from '../entities/creeps.js';
 import { circleHitsWall, makeWallGrid } from '../logic/collision.js';
 import { baseDamageAt } from '../logic/progression.js';
 import { bonusOf } from '../logic/shop.js';
@@ -31,7 +31,6 @@ import { TouchSticks } from '../ui/touch.js';
 import {
   QUEST_FIRST_WAVE_DELAY_S,
   RUSH_FIRST_WAVE_DELAY_S,
-  SPAWN_PER_WAVE,
   SPAWN_RADIUS,
   TOWER_SHOT_RANGE_PX,
   creepTypeFor,
@@ -39,6 +38,7 @@ import {
   pathGroupFor,
   shouldSpawn,
   spawnableCount,
+  waveSizeAt,
 } from '../logic/waves.js';
 
 // Enemy shots fly 5px/frame @60fps in the original (Projectile defaults).
@@ -270,17 +270,20 @@ export class GameScene extends Phaser.Scene {
   }
 
   // One barrack wave: up to 7 creeps scattered around the barrack center,
-  // types and paths rotating like Barrack.SpawnCreeps.
+  // types and paths rotating like Barrack.SpawnCreeps. Size and health ramp
+  // gently with run time (remake difficulty — see waveSizeAt/creepHealthAt).
   spawnWave(barrack) {
     if (!shouldSpawn(this.creeps.aliveCount())) return;
-    const count = spawnableCount(this.creeps.aliveCount(), SPAWN_PER_WAVE);
+    const elapsed = this.runState?.runTimeSeconds() ?? 0;
+    const count = spawnableCount(this.creeps.aliveCount(), waveSizeAt(elapsed));
+    const hp = creepHealthAt(elapsed);
     const { start, count: pathCount } = barrack.pathGroup ?? pathGroupFor(this.modeKey, 0);
     for (let i = 0; i < count; i++) {
       const type = creepTypeFor(i);
       const position = this.scatterPosition(barrack.cx, barrack.cy, CREEP_TYPES[type].size / 2);
       if (!position) continue;
       const pathIndex = this.isRush ? 0 : start + (i % pathCount);
-      const creep = this.creeps.spawn(type, position.x, position.y, pathIndex);
+      const creep = this.creeps.spawn(type, position.x, position.y, pathIndex, hp);
       if (creep) playIdle(creep, type);
     }
   }
@@ -307,6 +310,10 @@ export class GameScene extends Phaser.Scene {
 
   update(time, delta) {
     if (this.over) return;
+    // Re-pin every frame (not just on followupdate): zoom sweeps such as
+    // the level-up punch move the view without scrolling, and the roots
+    // would otherwise drift until the player moves.
+    this.syncUiRoots();
     // Overlays freeze the world but never the HUD — readouts stay live.
     // Player followers (range ring, health bar) also stay live so shop
     // purchases reflect the moment they're bought, not on close.
