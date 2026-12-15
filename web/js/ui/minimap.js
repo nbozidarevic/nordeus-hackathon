@@ -21,10 +21,9 @@
 //     worldW: WORLD_WIDTH, worldH: WORLD_HEIGHT,
 //     camX: this.cameras.main.scrollX, camY: this.cameras.main.scrollY,
 //     viewW: 1280, viewH: 720,
-//     hostiles: [
-//       ...this.towers.group.getChildren().filter(Boolean).map((t) => ({ x: t.x, y: t.y })),
-//       ...alive barrack centers as { x, y },
-//     ],
+//     towers: alive tower centers as { x, y }, // drawn blue (MiniMap.cs)
+//     barracks: alive barrack centers as { x, y }, // drawn pink
+//     creepGroup: this.creeps.group, // live creeps drawn as red dots
 //   });
 import { uiRootPos } from '../display.js';
 const WIDTH = 140;
@@ -45,9 +44,11 @@ export class Minimap {
 
     const key = mode === 'rush' ? 'minimap-rush' : 'minimap-quest';
     if (scene.textures.exists(key)) {
+      // MiniMap.cs draws the map at 50% so the dots pop; same here.
       this.bg = scene.add
         .image(this.x + this.w / 2, this.y + this.h / 2, key)
-        .setDisplaySize(this.w, this.h);
+        .setDisplaySize(this.w, this.h)
+        .setAlpha(0.55);
     } else {
       this.bg = scene.add.rectangle(
         this.x + this.w / 2,
@@ -83,7 +84,9 @@ export class Minimap {
     camY = 0,
     viewW = 1280,
     viewH = 720,
-    hostiles = [],
+    towers = [],
+    barracks = [],
+    creepGroup = null,
   } = {}) {
     const g = this.gfx;
     g.clear();
@@ -94,12 +97,31 @@ export class Minimap {
     g.lineStyle(1, 0xf4f1ea, 0.8);
     g.strokeRect(tl.x, tl.y, Math.max(2, br.x - tl.x), Math.max(2, br.y - tl.y));
 
-    // Alive barracks/towers as red dots.
-    g.fillStyle(0xc9333b, 1);
-    for (const h of hostiles) {
+    // MiniMap.cs colors: towers blue, barracks pink, creeps red 3x3.
+    // (All-red dots were invisible on our red maps; the dimmed bg + the
+    // original split palette fix that.)
+    g.fillStyle(0x2f6df6, 1);
+    for (const h of towers) {
       if (!h || typeof h.x !== 'number' || typeof h.y !== 'number') continue;
       const m = this.toMap(h.x, h.y, worldW, worldH);
       g.fillCircle(m.x, m.y, 2.5);
+    }
+    g.fillStyle(0xff9ebb, 1);
+    for (const h of barracks) {
+      if (!h || typeof h.x !== 'number' || typeof h.y !== 'number') continue;
+      const m = this.toMap(h.x, h.y, worldW, worldH);
+      g.fillCircle(m.x, m.y, 2.5);
+    }
+
+    // MiniMap.cs creep dots (red 3x3): smaller than buildings so the two
+    // read apart. Iterates the live group — zero per-frame alloc.
+    if (creepGroup) {
+      g.fillStyle(0xc9333b, 0.85);
+      for (const c of creepGroup.getChildren()) {
+        if (!c.active) continue;
+        const m = this.toMap(c.x, c.y, worldW, worldH);
+        g.fillCircle(m.x, m.y, 1.5);
+      }
     }
 
     // Player dot (bone white with gold ring).

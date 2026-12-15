@@ -7,6 +7,8 @@ import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/paths.js';
 import { UI_SCALE, uiRootPos } from '../display.js';
 import { CREEP_TYPES } from '../entities/creeps.js';
 import { circleHitsWall, makeWallGrid } from '../logic/collision.js';
+import { baseDamageAt } from '../logic/progression.js';
+import { bonusOf } from '../logic/shop.js';
 import { modeByKey, questWon, rushWon } from '../logic/modes.js';
 import { PLAYER_STARTS, RunState } from '../state.js';
 import { ensureCombatTextures } from '../entities/textures.js';
@@ -338,6 +340,8 @@ export class GameScene extends Phaser.Scene {
       xp: this.player.experience,
       xpNext: this.player.nextLevel,
       owned: this.player.owned,
+      // StatsBar.cs readouts: base+bonus damage, numeric exp/next.
+      damage: `${baseDamageAt(this.player.level)}+${bonusOf(this.player.owned, 'dmgIncrement')}`,
     });
     const isLowHp = this.player.health / this.player.maxHealth < LOW_HP_FRACTION;
     this.hud.showLowHp(isLowHp);
@@ -351,10 +355,9 @@ export class GameScene extends Phaser.Scene {
       camY: this.cameras.main.scrollY,
       viewW: 1280,
       viewH: 720,
-      hostiles: [
-        ...this.towers.list.map((t) => ({ x: t.cx, y: t.cy })),
-        ...this.barracks.list.map((b) => ({ x: b.cx, y: b.cy })),
-      ],
+      towers: this.towers.list.filter((t) => t.hp > 0).map((t) => ({ x: t.cx, y: t.cy })),
+      barracks: this.barracks.list.filter((b) => b.hp > 0).map((b) => ({ x: b.cx, y: b.cy })),
+      creepGroup: this.creeps.group,
     });
   }
 

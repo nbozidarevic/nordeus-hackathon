@@ -119,7 +119,17 @@ export class ShopPanel {
 
     this.container.add([bg, title, this.goldText, this.message]);
     this.rows = [];
+    this.icons = [];
     for (let i = 0; i < ITEMS.length; i++) {
+      // Original per-item art (1-6.png), guarded if the texture is missing.
+      if (s.textures.exists(`item-${i + 1}`)) {
+        const icon = s.add.image(330, 215 + i * 58 + 20, `item-${i + 1}`);
+        icon.setDisplaySize(40, 40);
+        this.container.add(icon);
+        this.icons.push(icon);
+      } else {
+        this.icons.push(null);
+      }
       const row = s.add.text(360, 215 + i * 58, '', {
         fontFamily: 'Inter, sans-serif',
         fontSize: '20px',
@@ -147,6 +157,7 @@ export class ShopPanel {
       );
       const canAfford = item.price <= money;
       this.rows[i].setColor(has || !canAfford ? '#5a6b7d' : '#f4f1ea');
+      this.icons[i]?.setAlpha(has || !canAfford ? 0.45 : 1);
     });
   }
 }

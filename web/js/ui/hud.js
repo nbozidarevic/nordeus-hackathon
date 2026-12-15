@@ -40,6 +40,10 @@ export class Hud {
     this.hpText = pin(
       s.add.text(16, 42, '', { fontFamily: 'Inter, sans-serif', fontSize: '16px', color: '#f4f1ea', resolution: UI_SCALE })
     );
+    // StatsBar.cs damage readout (base+bonus).
+    this.dmgText = pin(
+      s.add.text(16, 62, '', { fontFamily: 'Inter, sans-serif', fontSize: '16px', color: '#c9333b', fontStyle: 'bold', resolution: UI_SCALE })
+    );
     this.levelBadge = pin(
       s.add.text(290, 14, '', {
         fontFamily: 'Inter, sans-serif',
@@ -70,6 +74,10 @@ export class Hud {
     this.xpBack = pin(s.add.rectangle(490, 686, 300, 14, 0x12283f).setOrigin(0, 0));
     this.xpBack.setStrokeStyle(1, 0x1e6fb8);
     this.xpFill = pin(s.add.rectangle(491, 687, 0, 12, 0x1e6fb8).setOrigin(0, 0));
+    // StatsBar.cs numeric XP readout (exp / next).
+    this.xpText = pin(
+      s.add.text(800, 684, '', { fontFamily: 'Inter, sans-serif', fontSize: '16px', color: '#1e6fb8', resolution: UI_SCALE })
+    );
     this.itemsText = pin(
       s.add
         .text(640, 656, '', { fontFamily: 'Inter, sans-serif', fontSize: '18px', color: '#f4f1ea', resolution: UI_SCALE })
@@ -100,6 +108,7 @@ export class Hud {
       xp = 0,
       xpNext = 1,
       owned = [],
+      damage = '',
     } = state;
 
     const hpFrac = Math.max(0, Math.min(1, health / maxHealth));
@@ -107,6 +116,7 @@ export class Hud {
     this.hpFill.setFillStyle(hpFrac < 0.3 ? 0xc9333b : 0x46c93a);
     this.hpText.setText(`HP ${Math.max(0, Math.ceil(health))}/${maxHealth}`);
     this.levelBadge.setText(`Lv ${level}`);
+    this.dmgText.setText(damage ? `DMG ${damage}` : '');
 
     if (mode === 'rush') {
       this.objective.setText(`Barracks left ${barracksAlive}`);
@@ -122,6 +132,7 @@ export class Hud {
 
     const xpFrac = Math.max(0, Math.min(1, xp / xpNext));
     this.xpFill.width = 298 * xpFrac;
+    this.xpText.setText(`${Math.floor(xp)} / ${xpNext}`);
     this.itemsText.setText(owned.length ? owned.map((k) => `[${ITEM_SHORT[k] ?? k}]`).join(' ') : '');
   }
 
