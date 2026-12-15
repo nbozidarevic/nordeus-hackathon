@@ -1,4 +1,6 @@
 import { BootScene } from './scenes/BootScene.js';
+import { LogoScene } from './scenes/LogoScene.js';
+import { MenuScene } from './scenes/MenuScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { EndScene } from './scenes/EndScene.js';
 import { GAME_HEIGHT, GAME_WIDTH } from './display.js';
@@ -33,7 +35,7 @@ const game = new Phaser.Game({
     arcade: { debug: false },
   },
   fps: { target: 60 },
-  scene: [BootScene, GameScene, EndScene],
+  scene: [BootScene, LogoScene, MenuScene, GameScene, EndScene],
 });
 
 // Probe hook for automated verification (?debug=1 exposes the instance).
