@@ -23,7 +23,7 @@ export class ProjectilePool {
     this.onEnemyBulletHit = null;
   }
 
-  fire({ x, y, angle, speed, range, damage, isPlayer, texture }) {
+  fire({ x, y, angle, speed, range, damage, isPlayer, texture, source }) {
     const bullet = this.group.get(x, y, texture);
     if (!bullet) return null; // pool exhausted — drop the shot, never crash
     bullet.setActive(true).setVisible(true);
@@ -31,6 +31,7 @@ export class ProjectilePool {
     bullet.isPlayer = isPlayer;
     bullet.damage = damage;
     bullet.range = range;
+    bullet.source = source ?? 'enemy';
     bullet.startX = x;
     bullet.startY = y;
     bullet.setRotation(angle);

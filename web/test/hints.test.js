@@ -10,12 +10,19 @@ describe('hints (every death teaches)', () => {
     );
   });
 
-  it('maps generic enemy-shot deaths to the strafing hint', () => {
-    // GameScene reports all enemy bullets (towers + shooter creeps) as
-    // 'enemy-shot', so this must hit the tower branch, not the fallback.
+  it('names creep shooters for creep-shot deaths', () => {
+    assert.equal(
+      hintFor({ lastDamageSource: 'creep-shot', money: 0, level: 5, guardiansAlive: 0, mode: 'quest' }),
+      'Ranged creeps punish standing still — strafe and kill the shooters first'
+    );
+  });
+
+  it('maps legacy enemy-shot deaths to the creep hint', () => {
+    // Generic/legacy shot sources get safe ranged advice, not the
+    // tower-specific hint (towers only fire within 300px).
     assert.equal(
       hintFor({ lastDamageSource: 'enemy-shot', money: 0, level: 5, guardiansAlive: 0, mode: 'quest' }),
-      'Tower shots outrange you — strafe between their volleys'
+      'Ranged creeps punish standing still — strafe and kill the shooters first'
     );
   });
 

@@ -187,6 +187,7 @@ export class CreepManager {
         damage: DEFAULT_ENEMY_DAMAGE,
         isPlayer: false,
         texture: cfg.bullet,
+        source: 'creep-shot',
       });
     } else {
       // FourWayCreep fires one shot along each cardinal axis.
@@ -200,6 +201,7 @@ export class CreepManager {
           damage: DEFAULT_ENEMY_DAMAGE,
           isPlayer: false,
           texture: cfg.bullet,
+          source: 'creep-shot',
         });
       }
     }

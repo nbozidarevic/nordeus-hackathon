@@ -7,12 +7,10 @@
 // melee swarm), then run-state mistakes (died rich, guardian gating,
 // died too early to have bought anything), then a generic fallback.
 //
-// NOTE on damage sources: GameScene currently reports ALL enemy bullets
-// (tower volleys AND shooter-creep shots) as 'enemy-shot', and blade
-// melee as 'blade' (see creeps.js / GameScene.js). So any source naming
-// a shot/bullet maps to the tower-strafing hint — the advice applies to
-// all ranged fire. If the integrator ever distinguishes tower volleys
-// (e.g. 'tower-shot'), that matches this branch too.
+// NOTE on damage sources: tower volleys report 'tower-shot' (300px range),
+// shooter creeps report 'creep-shot', blade melee reports 'blade'
+// (see projectiles.fire(source) / creeps.js / GameScene.js). Legacy
+// 'enemy-shot' maps to the creep branch — safe generic ranged advice.
 export const RICH_THRESHOLD = 1300;
 
 export function hintFor({
@@ -29,9 +27,14 @@ export function hintFor({
   void runTimeSeconds;
   const src = String(lastDamageSource ?? '').toLowerCase();
 
-  // 1. Killed by ranged fire — tower volleys outrange the player.
-  if (src.includes('tower') || src.includes('shot') || src.includes('bullet') || src.includes('projectile')) {
+  // 1. Killed by tower volleys — they outrange the player.
+  if (src.includes('tower')) {
     return 'Tower shots outrange you — strafe between their volleys';
+  }
+
+  // 1b. Killed by creep shots — punish standing still.
+  if (src.includes('creep') || src.includes('shot') || src.includes('bullet') || src.includes('projectile')) {
+    return 'Ranged creeps punish standing still — strafe and kill the shooters first';
   }
 
   // 2. Killed up close — blade / melee swarm.
