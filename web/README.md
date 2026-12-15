@@ -29,7 +29,7 @@ Every push to `main` that touches `web/` runs the test suite and, when
 green, publishes this folder to GitHub Pages via the
 `Deploy web remake to GitHub Pages` workflow. One-time setup: in the repo
 go to Settings → Pages and set Source to "GitHub Actions". The game then
-plays at `https://nbozidarevic.github.io/nordeus-hackathon-2013/`.
+plays at `https://nbozidarevic.github.io/nordeus-hackathon/`.
 
 ## Layout
 
