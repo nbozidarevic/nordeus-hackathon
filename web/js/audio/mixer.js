@@ -48,6 +48,22 @@ export class Mixer {
     this._duckGain = null;
     this._voices = new Set();
     this._visibilityHooked = false;
+    this._suspendReasons = new Set();
+  }
+
+  // Reference-counted context suspend: the context stays suspended while
+  // ANY reason holds it ('pause' menu, 'hidden' tab), so focusing back
+  // into an open pause menu can't resume the music early.
+  suspend(reason) {
+    this._suspendReasons.add(reason);
+    if (this.ctx) this.ctx.suspend().catch(() => {});
+  }
+
+  resume(reason) {
+    this._suspendReasons.delete(reason);
+    if (this.ctx && this._suspendReasons.size === 0 && !this.muted) {
+      this.ctx.resume().catch(() => {});
+    }
   }
 
   // Create/resume the context. Call only from a user gesture.
@@ -69,7 +85,12 @@ export class Mixer {
       this._applyGains();
       this._hookVisibility();
     }
-    if (this.ctx.state === 'suspended') {
+    // A suspend reason can predate the context (e.g. P is the very first
+    // keypress: pause toggles before unlock creates the context), so
+    // honor pending reasons instead of blindly resuming.
+    if (this._suspendReasons.size > 0) {
+      this.ctx.suspend().catch(() => {});
+    } else if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
@@ -175,9 +196,9 @@ export class Mixer {
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
       if (document.hidden) {
-        this.ctx.suspend().catch(() => {});
-      } else if (!this.muted) {
-        this.ctx.resume().catch(() => {});
+        this.suspend('hidden');
+      } else {
+        this.resume('hidden');
       }
     });
   }

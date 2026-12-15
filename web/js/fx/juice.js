@@ -251,7 +251,7 @@ export class Juice {
           fontStyle: 'bold',
           color: '#ffffff',
           stroke: '#0b0b0d',
-          strokeThickness: 4,
+          strokeThickness: 6,
           resolution: UI_SCALE,
         });
         if (!text) return null;

@@ -72,11 +72,15 @@ export class Hud {
     }
 
     // Low-HP vignette (a kindness the original lacks): full-screen red
-    // border, hidden by default.
-    this.vignette = pin(s.add.rectangle(640, 360, 1280, 720));
+    // border below 30% HP, hidden by default. Its own layer UNDER the
+    // strip/minimap (depth 999 vs 1000+) so the red edge never tints UI.
+    this.vigContainer = s.add.container(at.x, at.y).setDepth(999).setScrollFactor(1);
+    this.vignette = s.add.rectangle(640, 360, 1280, 720);
     this.vignette.setStrokeStyle(48, 0xc9333b, 0.85);
     this.vignette.setFillStyle(0xc9333b, 0);
+    this.vignette.setScrollFactor(1).setDepth(999);
     this.vignette.setVisible(false);
+    this.vigContainer.add(this.vignette);
   }
 
   showLowHp(on) {
@@ -114,5 +118,7 @@ export class Hud {
   destroy() {
     this.container?.destroy(true);
     this.container = null;
+    this.vigContainer?.destroy(true);
+    this.vigContainer = null;
   }
 }

@@ -51,8 +51,9 @@ function makeButton(scene, x, y, label, onClick) {
 }
 
 export class PauseMenu {
-  constructor({ scene, onResume, onQuit, getMuted, toggleMute, closeShop, getVolumes, setVolumes }) {
+  constructor({ scene, onShow, onResume, onQuit, getMuted, toggleMute, closeShop, getVolumes, setVolumes }) {
     this.scene = scene;
+    this.onShow = onShow ?? (() => {});
     this.onResume = onResume ?? (() => {});
     this.onQuit = onQuit ?? (() => {});
     this.getMuted = getMuted ?? (() => false);
@@ -98,6 +99,7 @@ export class PauseMenu {
     this.open = true;
     if (this.closeShop) this.closeShop();
     this.scene.physics.pause();
+    this.onShow();
     this.render();
   }
 
