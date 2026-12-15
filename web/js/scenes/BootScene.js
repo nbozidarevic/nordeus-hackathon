@@ -1,11 +1,6 @@
-// Title screen. The original hid Quest/Rush behind left- vs right-click on
-// the menu image; here both modes are explicit buttons. Also preloads the
-// shared map + bullet art so the game scene never waits on it.
-
-// A ?mode= deep link auto-starts that mode exactly once per page load, so
-// quitting back to the menu afterwards shows the menu instead of looping.
-import { UI_SCALE } from '../display.js';
-
+// Preloader + router. Loads all shared art (maps, bullets, sheets, UI art)
+// once, then routes: a ?mode= deep link auto-starts that mode exactly once
+// per page load, otherwise the logo splash leads into the menu.
 let linkedMode = new URLSearchParams(window.location.search).get('mode');
 
 export class BootScene extends Phaser.Scene {
@@ -31,6 +26,12 @@ export class BootScene extends Phaser.Scene {
     this.load.image('item-4', 'assets/sprites/4.png');
     this.load.image('item-5', 'assets/sprites/5.png');
     this.load.image('item-6', 'assets/sprites/6.png');
+    this.load.image('info-bar', 'assets/sprites/info-bar.png');
+    this.load.image('shop-art', 'assets/sprites/shop.png');
+    this.load.image('main-menu', 'assets/sprites/main-menu.png');
+    this.load.image('logo', 'assets/sprites/logo.png');
+    this.load.image('congrats', 'assets/sprites/congrats.png');
+    this.load.image('game-over', 'assets/sprites/game-over.png');
     // Original 2013 animation sheets (animated in-game via fx/anims.js).
     this.load.spritesheet('player', 'assets/sprites/player_sprite.png', { frameWidth: 50, frameHeight: 50 });
     this.load.spritesheet('creep-fourway', 'assets/sprites/4way-sprite.png', { frameWidth: 50, frameHeight: 50 });
@@ -44,7 +45,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
-    // Deep-link support (?mode=quest|rush): skips the menu on first load.
+    // Deep-link support (?mode=quest|rush): skips logo + menu on first load.
     // Useful for sharing a mode directly and for automated smoke tests.
     if (linkedMode === 'quest' || linkedMode === 'rush') {
       const mode = linkedMode;
@@ -52,70 +53,6 @@ export class BootScene extends Phaser.Scene {
       this.scene.start('game', { mode });
       return;
     }
-
-    const cx = 640;
-    // One x2 container (on hidpi) so the 1280x720-authored menu fills the
-    // 2x backbuffer at full device sharpness.
-    const ui = this.add.container(0, 0).setScale(UI_SCALE);
-
-    const title = this.add
-      .text(cx, 180, 'SEESAW', {
-        fontFamily: '"Archivo Black", sans-serif',
-        fontSize: '96px',
-        color: '#f4f1ea',
-        resolution: UI_SCALE,
-      })
-      .setOrigin(0.5);
-
-    const subtitle = this.add
-      .text(cx, 250, "Nordeus Hackathon 2013 remake  ·  shoot-'em-up + tower defense", {
-        fontFamily: 'Inter, sans-serif',
-        fontSize: '22px',
-        color: '#1e6fb8',
-        resolution: UI_SCALE,
-      })
-      .setOrigin(0.5);
-
-    const quest = this.add
-      .text(cx, 360, '▶  QUEST', {
-        fontFamily: '"Archivo Black", sans-serif',
-        fontSize: '48px',
-        color: '#46c93a',
-        resolution: UI_SCALE,
-      })
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-    quest.on('pointerdown', () => this.scene.start('game', { mode: 'quest' }));
-
-    const rush = this.add
-      .text(cx, 440, '▶  RUSH', {
-        fontFamily: '"Archivo Black", sans-serif',
-        fontSize: '48px',
-        color: '#c9333b',
-        resolution: UI_SCALE,
-      })
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-    rush.on('pointerdown', () => this.scene.start('game', { mode: 'rush' }));
-
-    const controls = this.add
-      .text(cx, 560, 'WASD / arrows — move    ·    mouse — aim    ·    hold click — shoot    ·    B — shop    ·    Esc — menu', {
-        fontFamily: 'Inter, sans-serif',
-        fontSize: '18px',
-        color: '#f4f1ea',
-        resolution: UI_SCALE,
-      })
-      .setOrigin(0.5);
-
-    const credit = this.add
-      .text(
-        cx,
-        660,
-        'Original 2013 team — code: Nenad Božidarević, Nikola Stojiljković, Dušan Zdravković · design: Nemanja Manjenčić',
-        { fontFamily: 'Inter, sans-serif', fontSize: '15px', color: '#5a6b7d', resolution: UI_SCALE }
-      )
-      .setOrigin(0.5);
-
-    ui.add([title, subtitle, quest, rush, controls, credit]);
+    this.scene.start('logo');
   }
 }
