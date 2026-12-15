@@ -120,7 +120,7 @@ export const IDLE_ANIM_FOR_KIND = {
   barracks: 'barracks-idle',
 };
 
-/** Measured PNG sizes of the original 2012 sheets (web/assets/sprites). */
+/** Measured PNG sizes of the original 2013 sheets (web/assets/sprites). */
 export const SHEET_DIMS = {
   player: { w: 1750, h: 100 },
   'creep-fourway': { w: 400, h: 50 },

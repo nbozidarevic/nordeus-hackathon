@@ -1,4 +1,4 @@
-# Direction — Seesaw web remake (Nordeus Hackathon 2012)
+# Direction — Seesaw web remake (Nordeus Hackathon 2013)
 
 Original: top-down twin-stick survival shooter in XNA 4 / C#, built in 24h.
 Theme "Shoot 'Em Up", 3rd place. Mix of shoot-'em-up, tower-defense, and

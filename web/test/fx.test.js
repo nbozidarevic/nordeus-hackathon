@@ -87,7 +87,7 @@ describe('fx anim table (ported from the XNA ctors)', () => {
     assert.equal(fire.end, 65);
   });
 
-  it('fits every range inside the real 2012 sheet dimensions', () => {
+  it('fits every range inside the real 2013 sheet dimensions', () => {
     assert.deepEqual(Object.keys(SHEET_DIMS).sort(), [
       'barracks',
       'creep-blade',

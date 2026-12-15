@@ -1,11 +1,11 @@
-# Seesaw — original 2012 source (preserved)
+# Seesaw — original 2013 source (preserved)
 
 This folder backs up the core pieces of **Seesaw**, the game built in
-24 hours for the Nordeus Hackathon 2012 (theme "Shoot 'Em Up", 3rd place).
+24 hours for the Nordeus Hackathon 2013 (theme "Shoot 'Em Up", 3rd place).
 It is preserved for history — please don't modify it. The web remake
 lives in `web/`.
 
-Sanitization note: the only changes vs the 2012 original are cosmetic —
+Sanitization note: the only changes vs the 2013 original are cosmetic —
 one profane code comment was reworded and two non-English local variable
 names were translated (`centarOka` → `eyeCenter`, `raz` → `offset`).
 No behavior was changed.

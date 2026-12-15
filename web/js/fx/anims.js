@@ -1,4 +1,4 @@
-// Combat animations from the original 2012 sheets loaded in BootScene.
+// Combat animations from the original 2013 sheets loaded in BootScene.
 // Frame counts/rates are the XNA values in fx/tuning.js (ANIM_TABLE); this
 // module only binds them to Phaser anims and offers guarded play helpers.
 // Helpers no-op when textures or anims are missing, so placeholder art (one

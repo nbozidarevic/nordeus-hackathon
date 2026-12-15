@@ -4,6 +4,8 @@
 
 // A ?mode= deep link auto-starts that mode exactly once per page load, so
 // quitting back to the menu afterwards shows the menu instead of looping.
+import { UI_SCALE } from '../display.js';
+
 let linkedMode = new URLSearchParams(window.location.search).get('mode');
 
 export class BootScene extends Phaser.Scene {
@@ -20,7 +22,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('bullet-tower', 'assets/sprites/tower-bullet.png');
     this.load.image('bullet-enemy', 'assets/sprites/triangle-bullet.png');
     this.load.image('bullet-cloud', 'assets/sprites/cloud-bullet.png');
-    // Original 2012 animation sheets (animated in-game via fx/anims.js).
+    // Original 2013 animation sheets (animated in-game via fx/anims.js).
     this.load.spritesheet('player', 'assets/sprites/player_sprite.png', { frameWidth: 50, frameHeight: 50 });
     this.load.spritesheet('creep-fourway', 'assets/sprites/4way-sprite.png', { frameWidth: 50, frameHeight: 50 });
     this.load.spritesheet('creep-cloud', 'assets/sprites/cloud-sprite.png', { frameWidth: 70, frameHeight: 70 });
@@ -42,20 +44,25 @@ export class BootScene extends Phaser.Scene {
     }
 
     const cx = 640;
+    // One x2 container (on hidpi) so the 1280x720-authored menu fills the
+    // 2x backbuffer at full device sharpness.
+    const ui = this.add.container(0, 0).setScale(UI_SCALE);
 
-    this.add
+    const title = this.add
       .text(cx, 180, 'SEESAW', {
         fontFamily: '"Archivo Black", sans-serif',
         fontSize: '96px',
         color: '#f4f1ea',
+        resolution: UI_SCALE,
       })
       .setOrigin(0.5);
 
-    this.add
-      .text(cx, 250, "Nordeus Hackathon 2012 remake  ·  shoot-'em-up + tower defense", {
+    const subtitle = this.add
+      .text(cx, 250, "Nordeus Hackathon 2013 remake  ·  shoot-'em-up + tower defense", {
         fontFamily: 'Inter, sans-serif',
         fontSize: '22px',
         color: '#1e6fb8',
+        resolution: UI_SCALE,
       })
       .setOrigin(0.5);
 
@@ -64,6 +71,7 @@ export class BootScene extends Phaser.Scene {
         fontFamily: '"Archivo Black", sans-serif',
         fontSize: '48px',
         color: '#46c93a',
+        resolution: UI_SCALE,
       })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
@@ -74,26 +82,30 @@ export class BootScene extends Phaser.Scene {
         fontFamily: '"Archivo Black", sans-serif',
         fontSize: '48px',
         color: '#c9333b',
+        resolution: UI_SCALE,
       })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
     rush.on('pointerdown', () => this.scene.start('game', { mode: 'rush' }));
 
-    this.add
+    const controls = this.add
       .text(cx, 560, 'WASD / arrows — move    ·    mouse — aim    ·    hold click — shoot    ·    B — shop    ·    Esc — menu', {
         fontFamily: 'Inter, sans-serif',
         fontSize: '18px',
         color: '#f4f1ea',
+        resolution: UI_SCALE,
       })
       .setOrigin(0.5);
 
-    this.add
+    const credit = this.add
       .text(
         cx,
         660,
-        'Original 2012 team: Nenad Božidarević · Nikola Stojiljković · Dušan Zdravković (code) · Nemanja Manjenčić (design)',
-        { fontFamily: 'Inter, sans-serif', fontSize: '15px', color: '#5a6b7d' }
+        'Original 2013 team — code: Nenad Božidarević, Nikola Stojiljković, Dušan Zdravković · design: Nemanja Manjenčić',
+        { fontFamily: 'Inter, sans-serif', fontSize: '15px', color: '#5a6b7d', resolution: UI_SCALE }
       )
       .setOrigin(0.5);
+
+    ui.add([title, subtitle, quest, rush, controls, credit]);
   }
 }

@@ -1,6 +1,6 @@
 # Seesaw — web remake
 
-Phaser 3 remake of the 2012 Nordeus Hackathon game, playable in the browser
+Phaser 3 remake of the 2013 Nordeus Hackathon game, playable in the browser
 and deployed to GitHub Pages. No build step: `index.html` + vendored
 `vendor/phaser.min.js` run as plain static files, fully offline.
 

@@ -28,7 +28,7 @@ Audio: WebAudio synth + 140 BPM sequencer verified error-free and
 wiring-complete (shoot/hit/die/hurt/tower/explosion/shop/levelup/fanfare);
 audible quality unverified headless — needs a human listen on Pages.
 
-Known non-blockers: creep art is the authentic (dark) 2012 sheets;
+Known non-blockers: creep art is the authentic (dark) 2013 sheets;
 minimap is a faithful tiny render; no mobile touch controls yet (v1
 is desktop-first per direction).
 
