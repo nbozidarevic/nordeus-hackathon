@@ -58,6 +58,21 @@ export function slideMove(grid, x, y, nx, ny, radius) {
   return { x: rx, y: ry };
 }
 
+// True when a circle of `radius` slides along the straight segment
+// without touching walls (sampled every 8px). Radius matters: a
+// center-line check reports clear while the body still grazes a corner.
+// Null grid = open. Used to exit creep detours once the chase is clear.
+export function hasLineOfSight(grid, x0, y0, x1, y1, radius = 0) {
+  if (!grid) return true;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
+  for (let i = 1; i <= steps; i++) {
+    if (circleHitsWall(grid, x0 + (dx * i) / steps, y0 + (dy * i) / steps, radius)) return false;
+  }
+  return true;
+}
+
 // Scene glue (not pure): Arcade moves bodies in world.update but only syncs
 // sprites from bodies in world postUpdate — which runs AFTER scene.update.
 // A resolve running in scene.update therefore MUST read body positions

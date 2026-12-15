@@ -1,6 +1,19 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { CREEP_HEALTH, creepHealthAt } from '../js/entities/creeps.js';
+import { CREEP_HEALTH, creepHealthAt, detourAngle } from '../js/entities/creeps.js';
+
+// 16x16 stub grid, 16px cells. Wall column cx=5 plus wall rows from `rows`
+// across cx 0..7 (a thick wall face to grind against).
+function stubGrid(rows = []) {
+  const bytes = new Uint8Array(32);
+  const set = (cx, cy) => {
+    const bit = cy * 16 + cx;
+    bytes[bit >> 3] |= 1 << (bit % 8);
+  };
+  for (let cy = 0; cy < 16; cy++) set(5, cy);
+  for (const cy of rows) for (let cx = 0; cx < 8; cx++) set(cx, cy);
+  return { cell: 16, cols: 16, rows: 16, world: 256, bytes };
+}
 
 describe('creeps (ported from Creep.cs)', () => {
   it('spawns at 100 HP, +10 per minute of run time', () => {
@@ -10,5 +23,24 @@ describe('creeps (ported from Creep.cs)', () => {
     assert.equal(creepHealthAt(60), 110);
     assert.equal(creepHealthAt(300), 150);
     assert.equal(creepHealthAt(-5), 100);
+  });
+
+  it('detours perpendicular toward the open side', () => {
+    const g = stubGrid();
+    // Facing the wall column from (40,128): south is open.
+    assert.equal(detourAngle(g, 40, 128, 0, 5, 1), Math.PI / 2);
+    // North-first request honored when open.
+    assert.equal(detourAngle(g, 40, 128, 0, 5, -1), -Math.PI / 2);
+  });
+
+  it('falls to the other side, then longer lookaheads, then null', () => {
+    // South face walled at cy=10: side +1 falls through to north.
+    assert.equal(detourAngle(stubGrid([10]), 40, 128, 0, 5, 1), -Math.PI / 2);
+    // Both 40px lookaheads walled (cy=5 north, cy=10 south): the 80px
+    // south step at (40,208) is open, so it still finds south.
+    assert.equal(detourAngle(stubGrid([5, 10]), 40, 128, 0, 5, 1), Math.PI / 2);
+    // Hemmed in on all four probes: no detour.
+    assert.equal(detourAngle(stubGrid([3, 5, 10, 13]), 40, 128, 0, 5, 1), null);
+    assert.equal(detourAngle(stubGrid([3, 5, 10, 13]), 40, 128, 0, 5, -1), null);
   });
 });

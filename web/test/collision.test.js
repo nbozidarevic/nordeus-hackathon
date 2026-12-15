@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { bodyCenter, circleHitsWall, decodeGridBits, isSolid, makeWallGrid, slideMove, syncBodyToSprite } from '../js/logic/collision.js';
+import { bodyCenter, circleHitsWall, decodeGridBits, hasLineOfSight, isSolid, makeWallGrid, slideMove, syncBodyToSprite } from '../js/logic/collision.js';
 
 // 4x4 grid, 16px cells (world 64x64). Wall column at cx=2 (x 32..48),
 // plus one wall cell at (cx=0, cy=3).
@@ -71,6 +71,17 @@ describe('collision', () => {
     const corner = slideMove(g, 24, 40, 8, 56, 5);
     assert.equal(corner.x, 8);
     assert.equal(corner.y, 40);
+  });
+
+  it('traces line of sight across the wall column', () => {
+    const g = testGrid();
+    assert.equal(hasLineOfSight(g, 8, 8, 56, 8), false); // through cx=2
+    assert.equal(hasLineOfSight(g, 8, 8, 8, 40), true); // open column
+    assert.equal(hasLineOfSight(g, 8, 8, 40, 8), false); // ends in the wall
+    assert.equal(hasLineOfSight(null, 0, 0, 999, 999), true); // rush: open
+    // Radius-aware: center line at x=28 is open, but r=5 grazes cx=2.
+    assert.equal(hasLineOfSight(g, 28, 8, 28, 40), true);
+    assert.equal(hasLineOfSight(g, 28, 8, 28, 40, 5), false);
   });
 
   it('reads body centers and re-syncs bodies (null-safe stubs)', () => {

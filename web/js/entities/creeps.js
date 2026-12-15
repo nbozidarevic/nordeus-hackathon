@@ -4,7 +4,13 @@
 // Phaser is a global (loaded from vendor/phaser.min.js), never imported.
 
 import { CONTROL_POINTS, CONTROL_POINT_RADIUS, PATHS, pingPong } from '../logic/paths.js';
-import { bodyCenter, circleHitsWall, syncBodyToSprite } from '../logic/collision.js';
+import {
+  bodyCenter,
+  circleHitsWall,
+  hasLineOfSight,
+  slideMove,
+  syncBodyToSprite,
+} from '../logic/collision.js';
 import { DEFAULT_ENEMY_DAMAGE, DEFAULT_ENEMY_RANGE } from './projectiles.js';
 import { HP_BAR } from '../fx/colors.js';
 
@@ -21,6 +27,21 @@ export const HEALTH_BAR_SECONDS = 5; // shouldDrawHealth window after a hit
 // so the onslaught thickens as the run wears on. Pure for tests.
 export function creepHealthAt(elapsedSeconds) {
   return CREEP_HEALTH + Math.floor(Math.max(0, elapsedSeconds) / 60) * 10;
+}
+
+// Unstick steering: a heading perpendicular to `desired` whose first step
+// lands in the open (tries `side`, then the other side, at 40px and 80px
+// lookaheads). Null when hemmed in — the creep keeps grinding. Pure.
+export function detourAngle(grid, x, y, desired, radius, side = 1) {
+  for (const reach of [40, 80]) {
+    for (const s of [side, -side]) {
+      const a = desired + (s * Math.PI) / 2;
+      if (!circleHitsWall(grid, x + Math.cos(a) * reach, y + Math.sin(a) * reach, radius)) {
+        return a;
+      }
+    }
+  }
+  return null;
 }
 
 const PX_PER_SECOND_PER_FRAME_PX = 60; // original ran movement per frame @60fps
@@ -70,6 +91,7 @@ export class CreepManager {
     this.rush = rush;
     this.group = scene.physics.add.group({ maxSize: MAX_CREEPS });
     this.healthGfx = scene.add.graphics().setDepth(11);
+    this.grid = null; // refreshed by resolveWalls every frame (update reads it)
   }
 
   setPlayer(player) {
@@ -108,6 +130,13 @@ export class CreepManager {
     creep.fireTimer = Math.random() * cfg.fireDelay;
     creep.lastHit = -100;
     creep.creepRef = this;
+    // Unstick state (reset every spawn — the pool recycles these objects).
+    creep.wallHit = false;
+    creep.stuckTimer = 0;
+    creep.lastD = Infinity;
+    creep.detourUntil = -1;
+    creep.detourAngle = 0;
+    creep.detourSide = Math.random() < 0.5 ? 1 : -1;
     return creep;
   }
 
@@ -130,24 +159,37 @@ export class CreepManager {
     return false;
   }
 
-  // Wall resolve (port of the Creep.cs wall block): a creep whose
-  // post-physics position is inside a wall reverts to its pre-step
-  // position and backtracks one route node (wrapping, like the
-  // original). Reads bodies (fresh — sprites are one step stale in
-  // scene.update). No-op without a grid (rush).
+  // Wall resolve: a creep whose post-physics position touches a wall
+  // slides along it axis-by-axis (same slideMove as the player) instead
+  // of dead-stopping — full reverts wedge chasers on corners forever.
+  // Only a fully blocked creep holds position and backtracks one route
+  // node (the Creep.cs wall block, wrapping like the original). Reads
+  // bodies (fresh — sprites are one step stale in scene.update).
+  // No-op without a grid (rush).
   resolveWalls(grid) {
+    this.grid = grid ?? null;
     if (!grid) return;
     for (const creep of this.group.getChildren()) {
       if (!creep.active) continue;
       const at = bodyCenter(creep.body) ?? { x: creep.x, y: creep.y };
-      if (circleHitsWall(grid, at.x, at.y, creep.cfg.size / 2)) {
-        creep.setPosition(creep.preX, creep.preY);
-        creep.nodeIndex = (creep.nodeIndex - 1 + creep.route.length) % creep.route.length;
-        syncBodyToSprite(creep);
+      const r = creep.cfg.size / 2;
+      if (!circleHitsWall(grid, at.x, at.y, r)) {
+        creep.preX = at.x;
+        creep.preY = at.y;
+        creep.wallHit = false;
         continue;
       }
-      creep.preX = at.x;
-      creep.preY = at.y;
+      const to = slideMove(grid, creep.preX, creep.preY, at.x, at.y, r);
+      creep.wallHit = to.x !== at.x || to.y !== at.y;
+      if (to.x === creep.preX && to.y === creep.preY) {
+        creep.setPosition(creep.preX, creep.preY);
+        creep.nodeIndex = (creep.nodeIndex - 1 + creep.route.length) % creep.route.length;
+      } else {
+        creep.setPosition(to.x, to.y);
+        creep.preX = to.x;
+        creep.preY = to.y;
+      }
+      syncBodyToSprite(creep);
     }
   }
 
@@ -176,8 +218,15 @@ export class CreepManager {
       // else walk their waypoint route. Contact with the player holds them.
       if (!playerAlive || distToPlayer < CREEP_CONTACT_RANGE) {
         creep.body.stop();
-      } else if (this.rush || distToPlayer < CREEP_AGGRO_RANGE) {
-        this.scene.physics.moveTo(creep, px, py, speed);
+        creep.stuckTimer = 0;
+        creep.detourUntil = -1;
+        continue;
+      }
+      let tx;
+      let ty;
+      if (this.rush || distToPlayer < CREEP_AGGRO_RANGE) {
+        tx = px;
+        ty = py;
       } else {
         const pointId = creep.route[creep.nodeIndex];
         const wp = CONTROL_POINTS[pointId];
@@ -185,8 +234,44 @@ export class CreepManager {
           creep.nodeIndex = (creep.nodeIndex + 1) % creep.route.length;
         }
         const next = CONTROL_POINTS[creep.route[creep.nodeIndex]];
-        this.scene.physics.moveTo(creep, next.x, next.y, speed);
+        tx = next.x;
+        ty = next.y;
       }
+      // Unstick: grinding a wall without closing in steers a perpendicular
+      // detour (alternating sides) until the straight line clears — no more
+      // wedging on corners. Sliding in resolveWalls handles the rest.
+      const desired = Math.atan2(ty - creep.y, tx - creep.x);
+      const d = Math.hypot(tx - creep.x, ty - creep.y);
+      if (
+        creep.detourUntil >= 0 &&
+        (timeSeconds >= creep.detourUntil ||
+          hasLineOfSight(this.grid, creep.x, creep.y, tx, ty, cfg.size / 2))
+      ) {
+        creep.detourUntil = -1;
+      }
+      if (creep.detourUntil < 0) {
+        if (creep.wallHit && d >= creep.lastD - 1) creep.stuckTimer += dt;
+        else creep.stuckTimer = 0;
+        creep.lastD = d;
+        if (creep.stuckTimer > 0.75) {
+          // Side persists across triggers (wall-following commits to one
+          // way around); alternating would oscillate in place. detourAngle
+          // itself falls through to the other side when preferred is shut.
+          const det = detourAngle(this.grid, creep.x, creep.y, desired, cfg.size / 2, creep.detourSide);
+          creep.stuckTimer = 0;
+          if (det !== null) {
+            creep.detourAngle = det;
+            creep.detourUntil = timeSeconds + 0.9;
+          }
+        }
+      }
+      const aim = creep.detourUntil >= 0 ? creep.detourAngle : desired;
+      this.scene.physics.moveTo(
+        creep,
+        creep.x + Math.cos(aim) * 100,
+        creep.y + Math.sin(aim) * 100,
+        speed
+      );
 
       // No code spin: the blade-idle sheet's 30 frames ARE the spin sequence.
     }
