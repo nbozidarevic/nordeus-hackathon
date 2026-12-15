@@ -78,3 +78,14 @@ Tests: `web/test/audio.test.js` covers the pure parts via `tuning.js`
 (13 names resolve, durations, sequencer BPM math, pattern parity,
 volume clamp/mute keys, polyphony cap). `mixer`/`synth`/`music` guard
 `typeof window` and no-op without `AudioContext` (SSR/headless safe).
+
+## Shipped (2026-12-15, music restoration)
+
+Decision change: **the original `song.mp3` is restored** (copied
+byte-identical from `original/HackathonContent/Assets/`, 703 KB, ~45 s,
+artist unknown) and loops in both modes; the team authorized its use.
+`music.js` plays it through the music bus (volumes/mute/duck keep
+working, low-HP tension becomes a lowpass sweep) and falls back to the
+generative sequencer above when the file can't load — so the sequencer
+code and its tests stay live as the offline path. `ATTRIBUTION.md`
+records the file.

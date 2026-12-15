@@ -26,27 +26,26 @@ Skipped as unused/non-web-ready: `bullet.png` (122-byte dot, superseded by
 (`map1-overlay`, `map2-overlay`, `rush-overlay` — loaded but never drawn by
 `Map.Draw` in the original), `map1.png`, `map2.png` and their minimaps
 (superseded levels; Quest uses `mapa3`, Rush uses `rush` per
-`InGameScreen.cs`). `song.mp3` deliberately excluded — unknown license
-(see `audio/PLAN.md`).
+`InGameScreen.cs`). (`song.mp3` ships under Audio below.)
 
 ## Derived maps (same team art, compressed for web)
 
-- `maps/quest.png` (2048×2048, 292 KB) — derived from `Maps/mapa3.png`
-  (4096×4096, 4.2 MB).
-- `maps/rush.png` (2048×2048, 157 KB) — derived from `Maps/rush.png`
-  (4096×4096, 2.8 MB).
-- `maps/quest-minimap.png` (192×192, 14 KB) and
-  `maps/rush-minimap.png` (192×192, 11 KB) — derived from the same sources.
-  (The original paired `mapa3` with `map2-minimap`; the remake minimap is
-  generated from the actual quest map instead, so it stays truthful.)
+- `maps/quest.png` (4096×4096, 1.1 MB) — palette-snapped from
+  `Maps/mapa3.png` (4096×4096, 4.2 MB), native resolution kept crisp.
+- `maps/rush.png` (4096×4096, 0.8 MB) — palette-snapped from
+  `Maps/rush.png` (4096×4096, 2.8 MB).
+- `maps/quest-minimap.png` and `maps/rush-minimap.png` (384×384, ~70 KB
+  each) — derived from the same sources. (The original paired `mapa3`
+  with `map2-minimap`; the remake minimap is generated from the actual
+  quest map instead, so it stays truthful.)
+- `maps/quest.grid.json` (11 KB) — wall-collision bit-grid baked from
+  `Maps/map2-overlay.png` (white = wall), 16 px cells.
 
-Pipeline (Pillow; script kept at `/tmp/compress_maps.py` during the build):
-exact 0.5× LANCZOS downscale → MedianFilter(5) to remove baked-in film
-grain → rescue of near-black waypoint rings from the unfiltered downscale →
-snap to a 16-color thumbnail-derived palette, no dithering, PNG optimize.
-Layout, red/blue flat-vector style, and dotted paths verified readable in a
-1280×720 center crop. Rush is faithfully a flat orange arena with a dark
-scalloped border — that is all the original `rush.png` contains.
+Pipeline (sharp one-off script, not shipped): palette PNG at native
+resolution, max compression. Layout, red/blue flat-vector style, and
+dotted paths verified readable in-game. Rush is faithfully a flat orange
+arena with a dark scalloped border — that is all the original `rush.png`
+contains.
 
 ## Fonts (SIL Open Font License 1.1)
 
@@ -65,6 +64,10 @@ scalloped border — that is all the original `rush.png` contains.
 
 ## Audio
 
-- `audio/PLAN.md` — handwritten plan (no binaries yet). The juice stage
-  will add one ~140 BPM music loop + 12 synthesized SFX and record their
-  sources here.
+- `audio/song.mp3` (703 KB) — the original music track, copied
+  byte-identical from `original/HackathonContent/Assets/song.mp3` with
+  the team's permission (the team built the game; the track's own
+  artist is unknown — file tags carry only converter metadata). Loops
+  in both modes; see `audio/PLAN.md`.
+- SFX are 100% WebAudio-synthesized at runtime (`web/js/audio/`,
+  patch tables in `tuning.js`) — no binaries, nothing to attribute.
