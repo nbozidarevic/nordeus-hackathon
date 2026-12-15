@@ -3,6 +3,7 @@
 // Phaser is a global (loaded from vendor/phaser.min.js), never imported.
 
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/paths.js';
+import { bodyCenter, isSolid } from '../logic/collision.js';
 
 // Default range/damage from the Projectile(Vector2, Vector2, Texture2D)
 // constructor — the one all creep shots use.
@@ -46,7 +47,7 @@ export class ProjectilePool {
     bullet.body.setEnable(false);
   }
 
-  update() {
+  update(walls = null) {
     for (const bullet of this.group.getChildren()) {
       if (!bullet.active) continue;
       const dx = bullet.x - bullet.startX;
@@ -54,7 +55,11 @@ export class ProjectilePool {
       const outOfRange = dx * dx + dy * dy > bullet.range * bullet.range;
       const outOfWorld =
         bullet.x < 0 || bullet.y < 0 || bullet.x > WORLD_WIDTH || bullet.y > WORLD_HEIGHT;
-      if (outOfRange || outOfWorld) this.kill(bullet);
+      // Port of Projectile fCollisionWithMap: shots die on walls. Reads
+      // the body (fresh — sprites are one step stale in scene.update).
+      const at = bodyCenter(bullet.body) ?? bullet;
+      const inWall = walls !== null && isSolid(walls, at.x, at.y);
+      if (outOfRange || outOfWorld || inWall) this.kill(bullet);
     }
   }
 

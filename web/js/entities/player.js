@@ -18,11 +18,13 @@ import {
 import { bonusOf, itemByKey } from '../logic/shop.js';
 import { playPlayerFire, stopToIdle } from '../fx/anims.js';
 import { UI_SCALE } from '../display.js';
+import { bodyCenter, slideMove, syncBodyToSprite } from '../logic/collision.js';
 
 // The original moves the bullet (5 + speed - 2) px per frame at 60fps.
 const PX_PER_SECOND_PER_FRAME_PX = 60;
 const MUZZLE_OFFSET = 33; // spawn shots a ship-length ahead, like Player.Fire
 const LEVEL_UP_SECONDS = 2.0;
+const WALL_RADIUS = 25; // half the 50px ship, for wall collision
 
 export class Player {
   constructor(scene, x, y, { projectiles, runState, owned = [], maxHealth = null } = {}) {
@@ -42,6 +44,10 @@ export class Player {
     this.sprite.setDepth(10);
     this.sprite.setCollideWorldBounds(true);
     this.sprite.playerRef = this;
+    // Pre-physics position for wall resolves (GameScene calls
+    // resolveWalls before update, when positions are post-step).
+    this.preX = x;
+    this.preY = y;
 
     this.cursors = scene.input.keyboard.createCursorKeys();
     this.wasd = scene.input.keyboard.addKeys('W,A,S,D');
@@ -96,6 +102,22 @@ export class Player {
 
   shotSpeed() {
     return (5 + this.speedTicks() - 2) * PX_PER_SECOND_PER_FRAME_PX;
+  }
+
+  // Wall resolve (port of Player fCollisionWithMap response): slide the
+  // post-physics position against the pre-step one, axis by axis. Reads
+  // the BODY (fresh — sprites are one step stale in scene.update) and
+  // writes both body and sprite. No-op without a grid (rush).
+  resolveWalls(grid) {
+    if (!grid) return;
+    const s = this.sprite;
+    const at = bodyCenter(s.body) ?? { x: s.x, y: s.y };
+    const to = slideMove(grid, this.preX, this.preY, at.x, at.y, WALL_RADIUS);
+    this.preX = to.x;
+    this.preY = to.y;
+    if (to.x === at.x && to.y === at.y) return;
+    s.setPosition(to.x, to.y);
+    syncBodyToSprite(s);
   }
 
   // Bullet tier from Player.Fire: tier 2 at level 5, tier 3 at level 10 or

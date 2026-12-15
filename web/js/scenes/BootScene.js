@@ -31,6 +31,7 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('tower-main', 'assets/sprites/tower_glavna_sprite.png', { frameWidth: 160, frameHeight: 160 });
     this.load.spritesheet('barracks', 'assets/sprites/barrack-sprite.png', { frameWidth: 244, frameHeight: 244 });
     this.load.image('barracks-main', 'assets/sprites/barrackGlavni.png');
+    this.load.json('grid-quest', 'assets/maps/quest.grid.json');
   }
 
   create() {

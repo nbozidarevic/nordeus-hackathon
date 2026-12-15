@@ -36,4 +36,9 @@ const game = new Phaser.Game({
   scene: [BootScene, GameScene, EndScene],
 });
 
+// Probe hook for automated verification (?debug=1 exposes the instance).
+if (new URLSearchParams(window.location.search).has('debug')) {
+  window.__seesaw = game;
+}
+
 export default game;

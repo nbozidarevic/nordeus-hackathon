@@ -5,6 +5,8 @@
 
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/paths.js';
 import { UI_SCALE, uiRootPos } from '../display.js';
+import { CREEP_TYPES } from '../entities/creeps.js';
+import { circleHitsWall, makeWallGrid } from '../logic/collision.js';
 import { modeByKey, questWon, rushWon } from '../logic/modes.js';
 import { PLAYER_STARTS, RunState } from '../state.js';
 import { ensureCombatTextures } from '../entities/textures.js';
@@ -75,6 +77,8 @@ export class GameScene extends Phaser.Scene {
 
     this.drawBackdrop();
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+    // Quest walls (rush has none): baked bit-grid, null-safe everywhere.
+    this.walls = modeKey === 'quest' ? makeWallGrid(this.cache.json.get('grid-quest')) : null;
 
     this.projectiles = new ProjectilePool(this);
 
@@ -263,7 +267,7 @@ export class GameScene extends Phaser.Scene {
     const { start, count: pathCount } = barrack.pathGroup ?? pathGroupFor(this.modeKey, 0);
     for (let i = 0; i < count; i++) {
       const type = creepTypeFor(i);
-      const position = this.scatterPosition(barrack.cx, barrack.cy);
+      const position = this.scatterPosition(barrack.cx, barrack.cy, CREEP_TYPES[type].size / 2);
       if (!position) continue;
       const pathIndex = this.isRush ? 0 : start + (i % pathCount);
       const creep = this.creeps.spawn(type, position.x, position.y, pathIndex);
@@ -271,12 +275,13 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  scatterPosition(cx, cy) {
+  scatterPosition(cx, cy, radius = 20) {
     for (let attempt = 0; attempt < 6; attempt++) {
       const angle = Math.random() * Math.PI * 2;
       const dist = Math.random() * SPAWN_RADIUS;
       const x = Math.max(0, Math.min(WORLD_WIDTH - 1, cx + Math.cos(angle) * dist));
       const y = Math.max(0, Math.min(WORLD_HEIGHT - 1, cy + Math.sin(angle) * dist));
+      if (this.walls && circleHitsWall(this.walls, x, y, radius)) continue;
       if (!this.creepNear(x, y, 40)) return { x, y };
     }
     return null;
@@ -304,9 +309,14 @@ export class GameScene extends Phaser.Scene {
       this.endRun(false);
       return;
     }
+    // Physics already stepped this frame (it runs on UPDATE, before
+    // scene.update): resolve the new positions against walls first, then
+    // let entities steer. All three are null-safe no-ops in rush.
+    this.player.resolveWalls(this.walls);
+    this.creeps.resolveWalls(this.walls);
     this.player.update(time, delta);
     this.creeps.update(time, delta, time / 1000);
-    this.projectiles.update();
+    this.projectiles.update(this.walls);
     this.towers.update(dt, this.player.x, this.player.y);
     this.barracks.update(dt);
     this.juice.update(dt);

@@ -4,6 +4,7 @@
 // Phaser is a global (loaded from vendor/phaser.min.js), never imported.
 
 import { CONTROL_POINTS, CONTROL_POINT_RADIUS, PATHS, pingPong } from '../logic/paths.js';
+import { bodyCenter, circleHitsWall, syncBodyToSprite } from '../logic/collision.js';
 import { DEFAULT_ENEMY_DAMAGE, DEFAULT_ENEMY_RANGE } from './projectiles.js';
 
 export const MAX_CREEPS = 100; // InGameScreen.MaxNumberOfCreeps
@@ -93,6 +94,8 @@ export class CreepManager {
     creep.cfg = cfg;
     creep.route = pingPong(path.nodes);
     creep.nodeIndex = 0;
+    creep.preX = x;
+    creep.preY = y;
     creep.health = CREEP_HEALTH;
     creep.maxHealth = CREEP_HEALTH;
     creep.fireTimer = Math.random() * cfg.fireDelay;
@@ -118,6 +121,27 @@ export class CreepManager {
       return true;
     }
     return false;
+  }
+
+  // Wall resolve (port of the Creep.cs wall block): a creep whose
+  // post-physics position is inside a wall reverts to its pre-step
+  // position and backtracks one route node (wrapping, like the
+  // original). Reads bodies (fresh — sprites are one step stale in
+  // scene.update). No-op without a grid (rush).
+  resolveWalls(grid) {
+    if (!grid) return;
+    for (const creep of this.group.getChildren()) {
+      if (!creep.active) continue;
+      const at = bodyCenter(creep.body) ?? { x: creep.x, y: creep.y };
+      if (circleHitsWall(grid, at.x, at.y, creep.cfg.size / 2)) {
+        creep.setPosition(creep.preX, creep.preY);
+        creep.nodeIndex = (creep.nodeIndex - 1 + creep.route.length) % creep.route.length;
+        syncBodyToSprite(creep);
+        continue;
+      }
+      creep.preX = at.x;
+      creep.preY = at.y;
+    }
   }
 
   update(_time, delta, timeSeconds) {
