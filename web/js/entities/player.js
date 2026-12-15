@@ -17,6 +17,7 @@ import {
 } from '../logic/progression.js';
 import { bonusOf, itemByKey } from '../logic/shop.js';
 import { playPlayerFire, stopToIdle } from '../fx/anims.js';
+import { UI_SCALE } from '../display.js';
 
 // The original moves the bullet (5 + speed - 2) px per frame at 60fps.
 const PX_PER_SECOND_PER_FRAME_PX = 60;
@@ -58,6 +59,7 @@ export class Player {
         fontSize: '22px',
         color: '#ffffff',
         fontStyle: 'bold',
+        resolution: UI_SCALE,
       })
       .setDepth(20)
       .setVisible(false);

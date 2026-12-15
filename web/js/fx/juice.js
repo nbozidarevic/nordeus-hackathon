@@ -14,6 +14,7 @@ import {
   shakeMagnitude,
   traumaAfter,
 } from './tuning.js';
+import { UI_SCALE } from '../display.js';
 
 const SOFT_CIRCLE_KEY = 'fx-soft-circle';
 const BURST_POOL_SIZE = 4;
@@ -151,15 +152,16 @@ export class Juice {
   }
 
   /**
-   * Level-up camera punch: zoom to 1.06 and back over 200ms. Restores zoom
-   * 1 exactly; safe to call mid-shake (shake uses offset, not zoom).
+   * Level-up camera punch: zoom to 1.06x the base zoom and back over 200ms.
+   * Restores the base zoom exactly (2 on hidpi, 1 otherwise); safe to call
+   * mid-shake (shake uses offset, not zoom).
    */
   levelUpPop() {
     if (!this.active) return;
     const cam = this.scene?.cameras?.main;
     if (!cam || typeof cam.zoomTo !== 'function') return;
-    cam.zoomTo(LEVEL_UP_ZOOM, LEVEL_UP_HALF_MS, 'Sine.easeIn', false, (camera, progress) => {
-      if (progress === 1 && this.active) camera.zoomTo(1, LEVEL_UP_HALF_MS, 'Sine.easeOut');
+    cam.zoomTo(UI_SCALE * LEVEL_UP_ZOOM, LEVEL_UP_HALF_MS, 'Sine.easeIn', false, (camera, progress) => {
+      if (progress === 1 && this.active) camera.zoomTo(UI_SCALE, LEVEL_UP_HALF_MS, 'Sine.easeOut');
     });
   }
 
@@ -250,6 +252,7 @@ export class Juice {
           color: '#ffffff',
           stroke: '#0b0b0d',
           strokeThickness: 4,
+          resolution: UI_SCALE,
         });
         if (!text) return null;
         text.setDepth(40).setOrigin(0.5).setVisible(false);

@@ -4,6 +4,7 @@
 // Phaser is a global (loaded from vendor/phaser.min.js), never imported.
 
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/paths.js';
+import { UI_SCALE, uiRootPos } from '../display.js';
 import { modeByKey, questWon, rushWon } from '../logic/modes.js';
 import { PLAYER_STARTS, RunState } from '../state.js';
 import { ensureCombatTextures } from '../entities/textures.js';
@@ -218,9 +219,16 @@ export class GameScene extends Phaser.Scene {
     });
 
     // Locked follow clamped to the map, like updateScreenPosition.
+    // Zoomed 2x on hidpi so the 1280x720 view fills a 2x backbuffer.
+    // Camera zoom breaks scrollFactor-0 rendering (a Phaser gotcha), so the
+    // UI roots are world-locked containers re-pinned to the camera scroll
+    // on every follow update instead — same visible result, zoom-safe.
     const cam = this.cameras.main;
     cam.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+    cam.setZoom(UI_SCALE);
     cam.startFollow(this.player.sprite, false, 1, 1);
+    cam.on('followupdate', () => this.syncUiRoots());
+    this.syncUiRoots();
 
     this.events.once('shutdown', () => {
       this.over = true;
@@ -369,6 +377,22 @@ export class GameScene extends Phaser.Scene {
         guardiansAlive: this.towers.guardiansAlive,
       },
     });
+  }
+
+  // Re-pin the world-locked UI roots to the compensated camera anchor.
+  // Runs on every camera follow update (during cameras.render, before the
+  // draw), so the 1280x720-authored UI always covers exactly the visible
+  // view. See uiRootPos for the anchor math.
+  syncUiRoots() {
+    const at = uiRootPos(this);
+    const roots = [
+      this.hud?.container,
+      this.minimap?.container,
+      this.tutorial?.container,
+      this.shop?.container,
+      this.pause?.container,
+    ];
+    for (const root of roots) root?.setPosition(at.x, at.y);
   }
 
   drawBackdrop() {

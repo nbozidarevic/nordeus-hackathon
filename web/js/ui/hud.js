@@ -6,6 +6,8 @@
 //   this.hud.update({ health, maxHealth, level, mode, guardiansAlive,
 //                     barracksAlive, money, xp, xpNext, owned, timeMs });
 
+import { UI_SCALE, uiRootPos } from '../display.js';
+
 // Short display names for owned-item keys (never show raw keys).
 const ITEM_SHORT = {
   potion: 'Potion',
@@ -21,13 +23,22 @@ export class Hud {
     this.scene = scene;
     const s = scene;
     const depth = 1000;
-    const pin = (obj) => obj.setScrollFactor(0).setDepth(depth);
+    // All HUD pieces live in one world-locked container: GameScene re-pins
+    // it to the camera scroll on every follow update (scrollFactor-0 breaks
+    // under camera zoom, so pinning replaces it). Creation order = draw
+    // order inside the container.
+    const at = uiRootPos(s);
+    this.container = s.add.container(at.x, at.y).setDepth(depth).setScrollFactor(1);
+    const pin = (obj) => {
+      this.container.add(obj);
+      return obj.setScrollFactor(1).setDepth(depth);
+    };
 
     // Top-left: HP bar + level badge.
     this.hpBack = pin(s.add.rectangle(16, 16, 260, 22, 0x0b0b0d).setOrigin(0, 0));
     this.hpFill = pin(s.add.rectangle(18, 18, 256, 18, 0x46c93a).setOrigin(0, 0));
     this.hpText = pin(
-      s.add.text(16, 42, '', { fontFamily: 'Inter, sans-serif', fontSize: '16px', color: '#f4f1ea' })
+      s.add.text(16, 42, '', { fontFamily: 'Inter, sans-serif', fontSize: '16px', color: '#f4f1ea', resolution: UI_SCALE })
     );
     this.levelBadge = pin(
       s.add.text(290, 14, '', {
@@ -35,20 +46,21 @@ export class Hud {
         fontSize: '24px',
         color: '#f5b301',
         fontStyle: 'bold',
+        resolution: UI_SCALE,
       })
     );
 
     // Top-center: objective tracker.
     this.objective = pin(
       s.add
-        .text(640, 16, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f4f1ea', fontStyle: 'bold' })
+        .text(640, 16, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f4f1ea', fontStyle: 'bold', resolution: UI_SCALE })
         .setOrigin(0.5, 0)
     );
 
     // Top-right: money + minimap placeholder.
     this.moneyText = pin(
       s.add
-        .text(1264, 16, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f5b301', fontStyle: 'bold' })
+        .text(1264, 16, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f5b301', fontStyle: 'bold', resolution: UI_SCALE })
         .setOrigin(1, 0)
     );
     this.minimap = pin(s.add.rectangle(1264, 48, 140, 100, 0x12283f).setOrigin(1, 0));
@@ -60,7 +72,7 @@ export class Hud {
     this.xpFill = pin(s.add.rectangle(491, 687, 0, 12, 0x1e6fb8).setOrigin(0, 0));
     this.itemsText = pin(
       s.add
-        .text(640, 656, '', { fontFamily: 'Inter, sans-serif', fontSize: '18px', color: '#f4f1ea' })
+        .text(640, 656, '', { fontFamily: 'Inter, sans-serif', fontSize: '18px', color: '#f4f1ea', resolution: UI_SCALE })
         .setOrigin(0.5, 0)
     );
 
@@ -114,20 +126,7 @@ export class Hud {
   }
 
   destroy() {
-    for (const obj of [
-      this.hpBack,
-      this.hpFill,
-      this.hpText,
-      this.levelBadge,
-      this.objective,
-      this.moneyText,
-      this.minimap,
-      this.xpBack,
-      this.xpFill,
-      this.itemsText,
-      this.vignette,
-    ]) {
-      obj.destroy();
-    }
+    this.container?.destroy(true);
+    this.container = null;
   }
 }

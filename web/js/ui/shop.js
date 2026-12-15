@@ -1,4 +1,5 @@
 import { ITEMS, buyItem } from '../logic/shop.js';
+import { UI_SCALE, uiRootPos } from '../display.js';
 
 // Shop overlay: B toggles, 1-6 buy via logic buyItem. Text-only panel that
 // pauses physics while open. Unlike the original (which closed the shop on
@@ -96,7 +97,8 @@ export class ShopPanel {
   render() {
     const s = this.scene;
     const depth = 2000;
-    this.container = s.add.container(0, 0).setDepth(depth).setScrollFactor(0);
+    const at = uiRootPos(s);
+    this.container = s.add.container(at.x, at.y).setDepth(depth).setScrollFactor(1);
 
     const bg = s.add.rectangle(640, 360, 640, 520, 0x0b0b0d, 0.95);
     bg.setStrokeStyle(3, 0xf5b301);
@@ -105,13 +107,14 @@ export class ShopPanel {
         fontFamily: '"Archivo Black", sans-serif',
         fontSize: '28px',
         color: '#f5b301',
+        resolution: UI_SCALE,
       })
       .setOrigin(0.5);
     this.goldText = s.add
-      .text(640, 170, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f4f1ea' })
+      .text(640, 170, '', { fontFamily: 'Inter, sans-serif', fontSize: '22px', color: '#f4f1ea', resolution: UI_SCALE })
       .setOrigin(0.5);
     this.message = s.add
-      .text(640, 570, '', { fontFamily: 'Inter, sans-serif', fontSize: '20px', color: '#f4f1ea' })
+      .text(640, 570, '', { fontFamily: 'Inter, sans-serif', fontSize: '20px', color: '#f4f1ea', resolution: UI_SCALE })
       .setOrigin(0.5);
 
     this.container.add([bg, title, this.goldText, this.message]);
@@ -122,13 +125,14 @@ export class ShopPanel {
         fontSize: '20px',
         color: '#f4f1ea',
         lineSpacing: 2,
+        resolution: UI_SCALE,
       });
       this.container.add(row);
       this.rows.push(row);
     }
     this.refresh();
-    this.container.setScrollFactor(0);
-    for (const child of this.container.list) child.setScrollFactor?.(0);
+    this.container.setScrollFactor(1);
+    for (const child of this.container.list) child.setScrollFactor?.(1);
   }
 
   refresh() {

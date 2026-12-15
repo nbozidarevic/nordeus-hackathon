@@ -21,6 +21,8 @@
 // (or skipping through) all steps persists 'seesaw-tutorial-seen' in
 // localStorage, so returning players never see the prompts again.
 // Esc is NOT a skip key — Esc opens the pause menu.
+import { UI_SCALE, uiRootPos } from '../display.js';
+
 export const TUTORIAL_SEEN_KEY = 'seesaw-tutorial-seen';
 const MOVE_THRESHOLD_PX = 100;
 const BANNER_MS = 4000;
@@ -58,7 +60,12 @@ export class Tutorial {
     this.bannerStart = 0;
     this.toastUntil = 0;
 
-    const pin = (obj) => obj.setScrollFactor(0).setDepth(DEPTH);
+    const at = uiRootPos(scene);
+    this.container = scene.add.container(at.x, at.y).setDepth(DEPTH).setScrollFactor(1);
+    const pin = (obj) => {
+      this.container.add(obj);
+      return obj.setScrollFactor(1).setDepth(DEPTH);
+    };
 
     this.pill = pin(scene.add.rectangle(640, 606, 560, 44, 0x0b0b0d, 0.85));
     this.pill.setStrokeStyle(2, 0xf5b301);
@@ -69,6 +76,7 @@ export class Tutorial {
           fontSize: '22px',
           color: '#f4f1ea',
           fontStyle: 'bold',
+          resolution: UI_SCALE,
         })
         .setOrigin(0.5)
     );
@@ -78,6 +86,7 @@ export class Tutorial {
           fontFamily: 'Inter, sans-serif',
           fontSize: '14px',
           color: '#5a6b7d',
+          resolution: UI_SCALE,
         })
         .setOrigin(0.5, 0)
     );
@@ -88,6 +97,7 @@ export class Tutorial {
           fontSize: '20px',
           color: '#46c93a',
           fontStyle: 'bold',
+          resolution: UI_SCALE,
         })
         .setOrigin(0.5)
     );
@@ -217,6 +227,7 @@ export class Tutorial {
 
   destroy() {
     this.scene.input.keyboard.off('keydown-T', () => this.skip());
-    for (const obj of [this.pill, this.prompt, this.skipHint, this.toast]) obj.destroy();
+    this.container?.destroy(true);
+    this.container = null;
   }
 }

@@ -26,6 +26,7 @@
 //       ...alive barrack centers as { x, y },
 //     ],
 //   });
+import { uiRootPos } from '../display.js';
 const WIDTH = 140;
 const HEIGHT = 100;
 const DEPTH = 1100;
@@ -57,8 +58,14 @@ export class Minimap {
       );
       this.bg.setStrokeStyle(2, 0x1e6fb8);
     }
-    this.bg.setScrollFactor(0).setDepth(DEPTH);
-    this.gfx = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH + 1);
+    this.bg.setScrollFactor(1).setDepth(DEPTH);
+    this.gfx = scene.add.graphics().setScrollFactor(1).setDepth(DEPTH + 1);
+    // One world-locked container, re-pinned to the camera scroll by
+    // GameScene (scrollFactor-0 breaks under camera zoom); bg then dots,
+    // like the old depth order.
+    const at = uiRootPos(scene);
+    this.container = scene.add.container(at.x, at.y).setDepth(DEPTH).setScrollFactor(1);
+    this.container.add([this.bg, this.gfx]);
   }
 
   toMap(px, py, worldW, worldH) {
@@ -104,7 +111,7 @@ export class Minimap {
   }
 
   destroy() {
-    this.bg.destroy();
-    this.gfx.destroy();
+    this.container?.destroy(true);
+    this.container = null;
   }
 }

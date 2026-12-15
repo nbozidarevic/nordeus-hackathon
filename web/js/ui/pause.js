@@ -28,6 +28,8 @@
 //
 // If the shop is open when pause opens, the shop is closed first so the
 // two overlays never stack (pass closeShop, or the integrator handles it).
+import { UI_SCALE, uiRootPos } from '../display.js';
+
 const DEPTH = 3000;
 
 function makeButton(scene, x, y, label, onClick) {
@@ -36,9 +38,10 @@ function makeButton(scene, x, y, label, onClick) {
       fontFamily: '"Archivo Black", sans-serif',
       fontSize: '30px',
       color: '#f4f1ea',
+      resolution: UI_SCALE,
     })
     .setOrigin(0.5)
-    .setScrollFactor(0)
+    .setScrollFactor(1)
     .setDepth(DEPTH + 1);
   btn.setInteractive({ useHandCursor: true });
   btn.on('pointerover', () => btn.setColor('#f5b301'));
@@ -129,9 +132,10 @@ export class PauseMenu {
         fontSize: '26px',
         color: '#f4f1ea',
         fontStyle: 'bold',
+        resolution: UI_SCALE,
       })
       .setOrigin(0.5)
-      .setScrollFactor(0)
+      .setScrollFactor(1)
       .setDepth(DEPTH + 1);
     btn.setInteractive({ useHandCursor: true });
     btn.on('pointerover', () => btn.setColor('#f5b301'));
@@ -163,7 +167,8 @@ export class PauseMenu {
 
   render() {
     const s = this.scene;
-    this.container = s.add.container(0, 0).setDepth(DEPTH).setScrollFactor(0);
+    const at = uiRootPos(s);
+    this.container = s.add.container(at.x, at.y).setDepth(DEPTH).setScrollFactor(1);
 
     const dim = s.add.rectangle(640, 360, 1280, 720, 0x0b0b0d, 0.78);
     const panel = s.add.rectangle(640, 360, 480, 500, 0x0b0b0d, 0.95);
@@ -173,6 +178,7 @@ export class PauseMenu {
         fontFamily: '"Archivo Black", sans-serif',
         fontSize: '52px',
         color: '#f5b301',
+        resolution: UI_SCALE,
       })
       .setOrigin(0.5);
 
@@ -188,15 +194,15 @@ export class PauseMenu {
     defs.forEach(([key, label], i) => {
       const y = 385 + i * 36;
       const name = s.add
-        .text(470, y, label, { fontFamily: 'Inter, sans-serif', fontSize: '20px', color: '#f4f1ea' })
+        .text(470, y, label, { fontFamily: 'Inter, sans-serif', fontSize: '20px', color: '#f4f1ea', resolution: UI_SCALE })
         .setOrigin(0, 0.5)
-        .setScrollFactor(0)
+        .setScrollFactor(1)
         .setDepth(DEPTH + 1);
       const minus = this.makeStepper(s, 660, y, '−', () => this.nudgeVolume(key, -0.1));
       const value = s.add
-        .text(710, y, '', { fontFamily: 'Inter, sans-serif', fontSize: '20px', color: '#f5b301' })
+        .text(710, y, '', { fontFamily: 'Inter, sans-serif', fontSize: '20px', color: '#f5b301', resolution: UI_SCALE })
         .setOrigin(0.5)
-        .setScrollFactor(0)
+        .setScrollFactor(1)
         .setDepth(DEPTH + 1);
       const plus = this.makeStepper(s, 760, y, '+', () => this.nudgeVolume(key, 0.1));
       this.volumeTexts[key] = value;
@@ -209,9 +215,10 @@ export class PauseMenu {
         fontFamily: 'Inter, sans-serif',
         fontSize: '22px',
         color: '#f4f1ea',
+        resolution: UI_SCALE,
       })
       .setOrigin(0.5)
-      .setScrollFactor(0)
+      .setScrollFactor(1)
       .setDepth(DEPTH + 1);
     this.muteText.setInteractive({ useHandCursor: true });
     this.muteText.on('pointerover', () => this.muteText.setColor('#f5b301'));
@@ -220,8 +227,8 @@ export class PauseMenu {
     this.refreshMute();
 
     this.container.add([dim, panel, title, resume, quit, this.muteText, ...volumeRows]);
-    this.container.setScrollFactor(0);
-    for (const child of this.container.list) child.setScrollFactor?.(0);
+    this.container.setScrollFactor(1);
+    for (const child of this.container.list) child.setScrollFactor?.(1);
   }
 
   destroy() {

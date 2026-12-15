@@ -1,6 +1,7 @@
 import { BootScene } from './scenes/BootScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { EndScene } from './scenes/EndScene.js';
+import { GAME_HEIGHT, GAME_WIDTH } from './display.js';
 
 // Wait for the vendored display/body fonts so canvas text renders in them
 // on the first paint. Falls back to system fonts if loading fails.
@@ -14,13 +15,14 @@ try {
   // ignored — system fonts will do
 }
 
-// 1280x720 logical resolution, scale-fit to the window (matches the original).
+// 1280x720 logical resolution (2x pixels on hidpi, see display.js),
+// scale-fit to the window (matches the original).
 // eslint-disable-next-line no-undef
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: 1280,
-  height: 720,
+  width: GAME_WIDTH,
+  height: GAME_HEIGHT,
   backgroundColor: '#0b0b0d',
   scale: {
     mode: Phaser.Scale.FIT,
