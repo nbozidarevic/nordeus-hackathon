@@ -30,7 +30,7 @@ export class Juice {
   constructor(scene) {
     this.scene = scene;
     this.trauma = 0;
-    this.hitStop = { depth: 0, wePaused: false };
+    this.hitStopState = { depth: 0, wePaused: false };
     this.bursts = null;
     this.burstCursor = 0;
     this.numbers = null;
@@ -65,16 +65,16 @@ export class Juice {
     if (clamped <= 0) return;
     const world = this.scene?.physics?.world;
     if (!world) return;
-    this.hitStop.depth += 1;
-    if (this.hitStop.depth === 1) {
+    this.hitStopState.depth += 1;
+    if (this.hitStopState.depth === 1) {
       const alreadyPaused = world.isPaused === true;
-      this.hitStop.wePaused = !alreadyPaused;
+      this.hitStopState.wePaused = !alreadyPaused;
       if (!alreadyPaused && typeof world.pause === 'function') world.pause();
     }
     this.scene.time.delayedCall(clamped, () => {
-      this.hitStop.depth = Math.max(0, this.hitStop.depth - 1);
-      if (this.hitStop.depth === 0 && this.hitStop.wePaused) {
-        this.hitStop.wePaused = false;
+      this.hitStopState.depth = Math.max(0, this.hitStopState.depth - 1);
+      if (this.hitStopState.depth === 0 && this.hitStopState.wePaused) {
+        this.hitStopState.wePaused = false;
         if (this.active && typeof world.resume === 'function') world.resume();
       }
     });
