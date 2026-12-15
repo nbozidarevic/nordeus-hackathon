@@ -56,6 +56,13 @@ describe('shop (ported from Shop.cs / Player.BuyItem)', () => {
     assert.equal(full.health, 129);
   });
 
+  it('refuses the potion at full HP instead of wasting gold', () => {
+    const r = buyItem({ item: itemByKey('potion'), money: 500, health: 129, maxHealth: 129, owned: [] });
+    assert.equal(r.ok, false);
+    assert.equal(r.reason, 'already-full');
+    assert.equal(r.money, 500);
+  });
+
   it('sums owned stat bonuses', () => {
     assert.equal(bonusOf(['blaster', 'goggles'], 'dmgIncrement'), 11);
     assert.equal(bonusOf(['blaster', 'goggles'], 'range'), 200);

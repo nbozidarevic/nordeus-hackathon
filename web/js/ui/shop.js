@@ -14,6 +14,7 @@ import { ITEMS, buyItem } from '../logic/shop.js';
 const REASONS = {
   'already-owned': 'Already owned',
   'not-enough-money': 'Not enough gold',
+  'already-full': 'HP already full',
   'unknown-item': 'Unknown item',
 };
 
@@ -30,6 +31,7 @@ export class ShopPanel {
     this.goldText = null;
 
     scene.input.keyboard.on('keydown-B', () => this.toggle());
+    scene.input.keyboard.on('keydown-E', () => this.toggle());
     // Digit keys via the raw event: Phaser's 'keydown-<name>' strings are
     // unreliable for numbers ('keydown-1' never fires), but event.key is.
     scene.input.keyboard.on('keydown', (event) => {
@@ -139,7 +141,8 @@ export class ShopPanel {
       this.rows[i].setText(
         `${i + 1}. ${item.name} — ${tag}\n   ${this.statLine(item)}`
       );
-      this.rows[i].setColor(has ? '#5a6b7d' : '#f4f1ea');
+      const canAfford = item.price <= money;
+      this.rows[i].setColor(has || !canAfford ? '#5a6b7d' : '#f4f1ea');
     });
   }
 }

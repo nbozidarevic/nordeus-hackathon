@@ -22,6 +22,10 @@ export function buyItem({ item, money, health, maxHealth, owned }) {
   if (!item.consumable && owned.includes(item.key)) {
     return { ok: false, reason: 'already-owned', money, health, owned };
   }
+  // Remake rule (the original let you waste it): no potion at full HP.
+  if (item.consumable && health >= maxHealth) {
+    return { ok: false, reason: 'already-full', money, health, owned };
+  }
   if (item.price > money) {
     return { ok: false, reason: 'not-enough-money', money, health, owned };
   }

@@ -17,8 +17,10 @@
 //     scene: this,
 //     onResume: () => {},
 //     onQuit: () => this.scene.start('boot'),
-//     getMuted: () => this.sound.mute,
-//     toggleMute: () => { this.sound.mute = !this.sound.mute; },
+//     getMuted: () => this.mixer.muted,
+//     toggleMute: () => this.mixer.toggleMute(),
+//     getVolumes: () => ({ ...this.mixer.volumes }),
+//     setVolumes: (v) => this.mixer.setVolumes(v),
 //   });
 //   // Replace GameScene's keydown-ESC handler (-> 'boot') with the menu:
 //   // it must NOT quit-to-boot directly anymore, or Esc can never resume.
@@ -46,16 +48,19 @@ function makeButton(scene, x, y, label, onClick) {
 }
 
 export class PauseMenu {
-  constructor({ scene, onResume, onQuit, getMuted, toggleMute, closeShop }) {
+  constructor({ scene, onResume, onQuit, getMuted, toggleMute, closeShop, getVolumes, setVolumes }) {
     this.scene = scene;
     this.onResume = onResume ?? (() => {});
     this.onQuit = onQuit ?? (() => {});
     this.getMuted = getMuted ?? (() => false);
     this.toggleMute = toggleMute ?? (() => {});
     this.closeShop = closeShop ?? null;
+    this.getVolumes = getVolumes ?? (() => ({ master: 1, music: 1, sfx: 1 }));
+    this.setVolumes = setVolumes ?? (() => {});
     this.open = false;
     this.container = null;
     this.muteText = null;
+    this.volumeTexts = {};
 
     scene.input.keyboard.on('keydown-ESC', () => this.toggle());
     scene.input.keyboard.on('keydown-P', () => this.toggle());
@@ -117,6 +122,39 @@ export class PauseMenu {
     this.refreshMute();
   }
 
+  makeStepper(scene, x, y, label, onClick) {
+    const btn = scene.add
+      .text(x, y, label, {
+        fontFamily: 'Inter, sans-serif',
+        fontSize: '26px',
+        color: '#f4f1ea',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(DEPTH + 1);
+    btn.setInteractive({ useHandCursor: true });
+    btn.on('pointerover', () => btn.setColor('#f5b301'));
+    btn.on('pointerout', () => btn.setColor('#f4f1ea'));
+    btn.on('pointerdown', onClick);
+    return btn;
+  }
+
+  nudgeVolume(key, delta) {
+    const current = this.getVolumes()[key] ?? 1;
+    const next = Math.round(Math.min(1, Math.max(0, current + delta)) * 10) / 10;
+    this.setVolumes({ [key]: next });
+    this.refreshVolumes();
+  }
+
+  refreshVolumes() {
+    const volumes = this.getVolumes();
+    for (const key of Object.keys(this.volumeTexts)) {
+      const pct = Math.round((volumes[key] ?? 1) * 100);
+      this.volumeTexts[key].setText(`${pct}%`);
+    }
+  }
+
   refreshMute() {
     if (this.muteText) {
       this.muteText.setText(this.getMuted() ? 'Sound: OFF  (M)' : 'Sound: ON  (M)');
@@ -128,21 +166,46 @@ export class PauseMenu {
     this.container = s.add.container(0, 0).setDepth(DEPTH).setScrollFactor(0);
 
     const dim = s.add.rectangle(640, 360, 1280, 720, 0x0b0b0d, 0.78);
-    const panel = s.add.rectangle(640, 360, 480, 380, 0x0b0b0d, 0.95);
+    const panel = s.add.rectangle(640, 360, 480, 500, 0x0b0b0d, 0.95);
     panel.setStrokeStyle(3, 0xf5b301);
     const title = s.add
-      .text(640, 230, 'PAUSED', {
+      .text(640, 170, 'PAUSED', {
         fontFamily: '"Archivo Black", sans-serif',
         fontSize: '52px',
         color: '#f5b301',
       })
       .setOrigin(0.5);
 
-    const resume = makeButton(s, 640, 330, 'RESUME  (Esc)', () => this.close());
-    const quit = makeButton(s, 640, 395, 'QUIT TO MENU  (Q)', () => this.quit());
+    const resume = makeButton(s, 640, 265, 'RESUME  (Esc/P)', () => this.close());
+    const quit = makeButton(s, 640, 325, 'QUIT TO MENU  (Q)', () => this.quit());
+
+    const volumeRows = [];
+    const defs = [
+      ['master', 'Master'],
+      ['music', 'Music'],
+      ['sfx', 'Effects'],
+    ];
+    defs.forEach(([key, label], i) => {
+      const y = 385 + i * 36;
+      const name = s.add
+        .text(470, y, label, { fontFamily: 'Inter, sans-serif', fontSize: '20px', color: '#f4f1ea' })
+        .setOrigin(0, 0.5)
+        .setScrollFactor(0)
+        .setDepth(DEPTH + 1);
+      const minus = this.makeStepper(s, 660, y, '−', () => this.nudgeVolume(key, -0.1));
+      const value = s.add
+        .text(710, y, '', { fontFamily: 'Inter, sans-serif', fontSize: '20px', color: '#f5b301' })
+        .setOrigin(0.5)
+        .setScrollFactor(0)
+        .setDepth(DEPTH + 1);
+      const plus = this.makeStepper(s, 760, y, '+', () => this.nudgeVolume(key, 0.1));
+      this.volumeTexts[key] = value;
+      volumeRows.push(name, minus, value, plus);
+    });
+    this.refreshVolumes();
 
     this.muteText = s.add
-      .text(640, 470, '', {
+      .text(640, 520, '', {
         fontFamily: 'Inter, sans-serif',
         fontSize: '22px',
         color: '#f4f1ea',
@@ -156,7 +219,7 @@ export class PauseMenu {
     this.muteText.on('pointerdown', () => this.flipMute());
     this.refreshMute();
 
-    this.container.add([dim, panel, title, resume, quit, this.muteText]);
+    this.container.add([dim, panel, title, resume, quit, this.muteText, ...volumeRows]);
     this.container.setScrollFactor(0);
     for (const child of this.container.list) child.setScrollFactor?.(0);
   }

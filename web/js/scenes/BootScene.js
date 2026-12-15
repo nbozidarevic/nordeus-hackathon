@@ -1,6 +1,11 @@
 // Title screen. The original hid Quest/Rush behind left- vs right-click on
 // the menu image; here both modes are explicit buttons. Also preloads the
 // shared map + bullet art so the game scene never waits on it.
+
+// A ?mode= deep link auto-starts that mode exactly once per page load, so
+// quitting back to the menu afterwards shows the menu instead of looping.
+let linkedMode = new URLSearchParams(window.location.search).get('mode');
+
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('boot');
@@ -15,7 +20,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('bullet-tower', 'assets/sprites/tower-bullet.png');
     this.load.image('bullet-enemy', 'assets/sprites/triangle-bullet.png');
     this.load.image('bullet-cloud', 'assets/sprites/cloud-bullet.png');
-    // Original 2012 animation sheets (frame 0 shown; animation is a later pass).
+    // Original 2012 animation sheets (animated in-game via fx/anims.js).
     this.load.spritesheet('player', 'assets/sprites/player_sprite.png', { frameWidth: 50, frameHeight: 50 });
     this.load.spritesheet('creep-fourway', 'assets/sprites/4way-sprite.png', { frameWidth: 50, frameHeight: 50 });
     this.load.spritesheet('creep-cloud', 'assets/sprites/cloud-sprite.png', { frameWidth: 70, frameHeight: 70 });
@@ -27,11 +32,12 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
-    // Deep-link support (?mode=quest|rush): skips the menu. Useful for
-    // sharing a mode directly and for automated smoke tests.
-    const linked = new URLSearchParams(window.location.search).get('mode');
-    if (linked === 'quest' || linked === 'rush') {
-      this.scene.start('game', { mode: linked });
+    // Deep-link support (?mode=quest|rush): skips the menu on first load.
+    // Useful for sharing a mode directly and for automated smoke tests.
+    if (linkedMode === 'quest' || linkedMode === 'rush') {
+      const mode = linkedMode;
+      linkedMode = null;
+      this.scene.start('game', { mode });
       return;
     }
 

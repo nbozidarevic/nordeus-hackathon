@@ -23,6 +23,8 @@ import { Tutorial } from '../ui/tutorial.js';
 import { PauseMenu } from '../ui/pause.js';
 import { Minimap } from '../ui/minimap.js';
 import {
+  QUEST_FIRST_WAVE_DELAY_S,
+  RUSH_FIRST_WAVE_DELAY_S,
   SPAWN_PER_WAVE,
   SPAWN_RADIUS,
   TOWER_SHOT_RANGE_PX,
@@ -106,6 +108,7 @@ export class GameScene extends Phaser.Scene {
       scene: this,
       spawnCreeps: (barrack) => this.spawnWave(barrack),
       guardiansAlive: () => this.towers.guardiansAlive,
+      firstWaveDelay: this.isRush ? RUSH_FIRST_WAVE_DELAY_S : QUEST_FIRST_WAVE_DELAY_S,
     });
     this.barracks.create(layout.barracks);
     this.barracks.list.forEach((record, index) => {
@@ -151,6 +154,8 @@ export class GameScene extends Phaser.Scene {
       getMuted: () => this.mixer.muted,
       toggleMute: () => this.mixer.toggleMute(),
       closeShop: () => this.shop.close(),
+      getVolumes: () => ({ ...this.mixer.volumes }),
+      setVolumes: (v) => this.mixer.setVolumes(v),
     });
     // M mutes anywhere; the pause menu handles M while it is open.
     this.input.keyboard.on('keydown-M', () => {
@@ -161,8 +166,13 @@ export class GameScene extends Phaser.Scene {
       if (!this.over) this.pause.openMenu();
     });
 
+    // Solid buildings: the player can't walk through towers or barracks
+    // (port of Player fCollisionWithTower/Barrack).
+    this.physics.add.collider(this.player.sprite, this.towers.group);
+    this.physics.add.collider(this.player.sprite, this.barracks.group);
+
     this.projectiles.collideWithPlayer(this.player.sprite, (bullet) => {
-      const died = this.player.takeHit(bullet.damage, 'enemy-shot');
+      const died = this.player.takeHit(bullet.damage, bullet.source ?? 'enemy-shot');
       this.projectiles.kill(bullet);
       if (died) this.endRun(false);
     });
@@ -228,6 +238,7 @@ export class GameScene extends Phaser.Scene {
       damage: DEFAULT_ENEMY_DAMAGE,
       isPlayer: false,
       texture: 'bullet-tower',
+      source: 'tower-shot',
     });
     const now = this.time.now / 1000;
     if (now - this.lastTowerSound >= TOWER_SOUND_SECONDS) {
@@ -279,6 +290,12 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const dt = Math.min(delta / 1000, 0.05);
+    // Foolproof death check: ends the run no matter which damage path
+    // landed the killing blow (bullets, blade melee, or anything future).
+    if (!this.player.alive) {
+      this.endRun(false);
+      return;
+    }
     this.player.update(time, delta);
     this.creeps.update(time, delta, time / 1000);
     this.projectiles.update();

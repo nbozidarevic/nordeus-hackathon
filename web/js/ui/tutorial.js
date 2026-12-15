@@ -191,6 +191,12 @@ export class Tutorial {
 
   update(time) {
     if (this.done) return;
+    // Yield to overlays: the shop/pause panels cover this area.
+    if (this.scene.shop?.isOpen || this.scene.pause?.isOpen) {
+      this.setVisible(false);
+      return;
+    }
+    this.setVisible(true);
     const now = typeof time === 'number' ? time : this.scene.time?.now ?? 0;
 
     // Auto-track movement from the player when the integrator doesn't

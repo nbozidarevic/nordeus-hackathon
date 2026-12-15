@@ -5,6 +5,17 @@
 //   this.hud = new Hud({ scene: this });
 //   this.hud.update({ health, maxHealth, level, mode, guardiansAlive,
 //                     barracksAlive, money, xp, xpNext, owned, timeMs });
+
+// Short display names for owned-item keys (never show raw keys).
+const ITEM_SHORT = {
+  potion: 'Potion',
+  blaster: 'Blaster',
+  boots: 'Boots',
+  necklace: 'Necklace',
+  goggles: 'Goggles',
+  booster: 'Booster',
+};
+
 export class Hud {
   constructor({ scene }) {
     this.scene = scene;
@@ -44,7 +55,8 @@ export class Hud {
     this.minimap.setStrokeStyle(2, 0x1e6fb8);
 
     // Bottom-center: XP bar + item icons (text glyphs).
-    this.xpBack = pin(s.add.rectangle(490, 686, 300, 14, 0x0b0b0d).setOrigin(0, 0));
+    this.xpBack = pin(s.add.rectangle(490, 686, 300, 14, 0x12283f).setOrigin(0, 0));
+    this.xpBack.setStrokeStyle(1, 0x1e6fb8);
     this.xpFill = pin(s.add.rectangle(491, 687, 0, 12, 0x1e6fb8).setOrigin(0, 0));
     this.itemsText = pin(
       s.add
@@ -98,7 +110,7 @@ export class Hud {
 
     const xpFrac = Math.max(0, Math.min(1, xp / xpNext));
     this.xpFill.width = 298 * xpFrac;
-    this.itemsText.setText(owned.length ? owned.map((k) => `[${k}]`).join(' ') : '');
+    this.itemsText.setText(owned.length ? owned.map((k) => `[${ITEM_SHORT[k] ?? k}]`).join(' ') : '');
   }
 
   destroy() {
