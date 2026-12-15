@@ -67,13 +67,17 @@ export class Towers {
       t.fireTimer += dt;
       if (t.fireTimer < TOWER_FIRE_INTERVAL_S) continue;
       t.fireTimer = 0;
-      // Original measures top-left to top-left (absolutePosition), with
-      // layout x/y already top-lefts — centers would shift edge cases.
+      // Range check stays top-left to top-left like the original
+      // (player.absolutePosition - this.absolutePosition), with layout
+      // x/y already top-lefts — centers would shift edge cases.
       const dx = playerX - PLAYER_TOPLEFT_OFFSET.x - t.x;
       const dy = playerY - PLAYER_TOPLEFT_OFFSET.y - t.y;
       if (Math.hypot(dx, dy) > TOWER_RANGE_PX) continue;
       if (Math.hypot(dx, dy) < 0.1) continue;
-      this.enemyShots(t.cx, t.cy, Math.atan2(dy, dx));
+      // Aim is center to player eye (Tower.Fire aims player + (25,33)
+      // minus tower center, and playerX/Y already is the eye). Aiming
+      // along the top-left delta skews close-range shots by 10-20°.
+      this.enemyShots(t.cx, t.cy, Math.atan2(playerY - t.cy, playerX - t.cx));
     }
     this.drawHealth(this.scene.time.now / 1000);
   }
