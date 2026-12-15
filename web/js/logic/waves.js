@@ -27,6 +27,12 @@ export function shouldSpawn(creepCount) {
   return creepCount < MAX_CREEPS;
 }
 
+// Rebalance vs the original (which spawns instantly): quest holds the
+// first wave so a new player survives the opening; rush keeps the
+// instant onslaught (the player starts at 500 HP with free items).
+export const QUEST_FIRST_WAVE_DELAY_S = 10;
+export const RUSH_FIRST_WAVE_DELAY_S = 0;
+
 // How many creeps a barrack may add without breaking the global cap.
 export function spawnableCount(creepCount, count = SPAWN_PER_WAVE) {
   return Math.max(0, Math.min(count, MAX_CREEPS - creepCount));

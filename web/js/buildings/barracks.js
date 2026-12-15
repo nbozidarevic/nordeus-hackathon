@@ -15,10 +15,13 @@ import { BARRACK_SIZE, SPAWN_INTERVAL_S } from '../logic/waves.js';
 // Player-bullet hits route through barracks.damage(barrack, dmg); the main
 // barracks ignores damage while any guardian stands (modes.js rule).
 export class Barracks {
-  constructor({ scene, spawnCreeps, guardiansAlive }) {
+  constructor({ scene, spawnCreeps, guardiansAlive, firstWaveDelay = 0 }) {
     this.scene = scene;
     this.spawnCreeps = spawnCreeps;
     this.guardiansAlive = guardiansAlive ?? (() => 0);
+    // Seconds to hold the first wave. The original spawns instantly
+    // (timer starts full); quest delays it so new players survive 30s.
+    this.firstWaveDelay = firstWaveDelay;
     this.group = null;
     // Live records: { sprite, hp, maxHp, main, spawnTimer, cx, cy }.
     this.list = [];
@@ -49,8 +52,9 @@ export class Barracks {
         hp: b.hp,
         maxHp: b.hp,
         main: !!b.main,
-        // Original starts the timer full, so the first wave spawns at once.
-        spawnTimer: SPAWN_INTERVAL_S,
+        // Original starts the timer full (first wave at once); a delay
+        // holds it back so the player gets breathing room.
+        spawnTimer: Math.max(0, SPAWN_INTERVAL_S - this.firstWaveDelay),
         cx,
         cy,
       });
