@@ -17,7 +17,10 @@ const STRIP_Y = 720 - STRIP_H; // 691
 const MMAP_W = 158; // minimap width; the strip starts here
 const PANEL_X = MMAP_W + 20;
 const PANEL_W = Math.round(601 * SCALE); // 433
-const TEXT_Y = Math.round(720 - 36 * SCALE); // 694
+// Text top: Inter 15px digit ink centers 7.5px below it (measured off the
+// rendered canvas), and the art's label glyphs center at strip+14.04 —
+// so 698 lands both on the strip middle (705.5).
+const TEXT_Y = 698;
 const POS = {
   hp: MMAP_W + 95 * SCALE, // 226
   exp: MMAP_W + 230 * SCALE, // 324
