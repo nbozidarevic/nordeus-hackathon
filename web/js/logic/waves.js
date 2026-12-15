@@ -38,6 +38,12 @@ export function spawnableCount(creepCount, count = SPAWN_PER_WAVE) {
   return Math.max(0, Math.min(count, MAX_CREEPS - creepCount));
 }
 
+// Gentle time ramp (remake difficulty): waves grow from 7 to 10 over the
+// first six minutes so long runs keep pressing. elapsedSeconds counts up.
+export function waveSizeAt(elapsedSeconds) {
+  return SPAWN_PER_WAVE + Math.min(3, Math.floor(Math.max(0, elapsedSeconds) / 120));
+}
+
 // --- Tower tuning (Tower.cs) ---
 // NOTE: the `15` in `new Tower(..., 15)` is the animation FrameCount, not the
 // range — Tower.cs hardcodes Range = 300 and fires every 0.15s. Those are the

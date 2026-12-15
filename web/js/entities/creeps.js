@@ -17,6 +17,12 @@ export const CREEP_AGGRO_RANGE = 500; // quest chase radius in Creep.Update
 export const CREEP_CONTACT_RANGE = 50; // fCollisionWithPlayer stops movement
 export const HEALTH_BAR_SECONDS = 5; // shouldDrawHealth window after a hit
 
+// Gentle time ramp (remake difficulty): +10 HP per minute of run time,
+// so the onslaught thickens as the run wears on. Pure for tests.
+export function creepHealthAt(elapsedSeconds) {
+  return CREEP_HEALTH + Math.floor(Math.max(0, elapsedSeconds) / 60) * 10;
+}
+
 const PX_PER_SECOND_PER_FRAME_PX = 60; // original ran movement per frame @60fps
 
 // speed: px/frame from each creep's constructor. projSpeed: px/frame for its
@@ -75,7 +81,7 @@ export class CreepManager {
   }
 
   // The barracks agent calls this; honours the 100-creep cap by refusing.
-  spawn(type, x, y, pathIndex = 0) {
+  spawn(type, x, y, pathIndex = 0, health = CREEP_HEALTH) {
     const cfg = CREEP_TYPES[type];
     if (!cfg) return null;
     const path = PATHS[pathIndex] ?? PATHS[0];
@@ -97,8 +103,8 @@ export class CreepManager {
     creep.nodeIndex = 0;
     creep.preX = x;
     creep.preY = y;
-    creep.health = CREEP_HEALTH;
-    creep.maxHealth = CREEP_HEALTH;
+    creep.health = health;
+    creep.maxHealth = health;
     creep.fireTimer = Math.random() * cfg.fireDelay;
     creep.lastHit = -100;
     creep.creepRef = this;

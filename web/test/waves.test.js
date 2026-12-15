@@ -21,6 +21,7 @@ import {
   shouldSpawn,
   spawnableCount,
   waveComposition,
+  waveSizeAt,
 } from '../js/logic/waves.js';
 
 describe('waves (ported from Barrack.cs / Tower.cs / InGameScreen)', () => {
@@ -28,6 +29,16 @@ describe('waves (ported from Barrack.cs / Tower.cs / InGameScreen)', () => {
     assert.equal(SPAWN_PER_WAVE, 7);
     assert.equal(SPAWN_INTERVAL_S, 15.0);
     assert.equal(SPAWN_RADIUS, 100);
+  });
+
+  it('grows waves from 7 to 10 over six minutes', () => {
+    assert.equal(waveSizeAt(0), 7);
+    assert.equal(waveSizeAt(119), 7);
+    assert.equal(waveSizeAt(120), 8);
+    assert.equal(waveSizeAt(359), 9);
+    assert.equal(waveSizeAt(360), 10);
+    assert.equal(waveSizeAt(3600), 10);
+    assert.equal(waveSizeAt(-5), 7);
   });
 
   it('caps the global creep count at 100', () => {

@@ -20,11 +20,11 @@ export function baseDamageAt(level) {
 }
 
 // Shot range in px at a level, before item bonuses. Same sqrt growth as
-// Player.UpdateRange, but the base is 200 instead of 100: the original
-// 126px fizzle reads as broken shots at 720p (enemies engage far beyond
-// it), so the remake doubles the reach (documented rebalance).
+// Player.UpdateRange; the base sits between the original 100 (126px
+// fizzle reads as broken shots at 720p) and the remake's first 200
+// (double reach played too safe) — 175 keeps pressure on positioning.
 export function rangeAt(level) {
-  return Math.floor(Math.sqrt(level * 0.8) * 30) + 200;
+  return Math.floor(Math.sqrt(level * 0.8) * 30) + 175;
 }
 
 // Max HP at a level: 100 base + 29 per level-up, incl. the first (Player ctor).
@@ -40,6 +40,13 @@ export function speedPxPerSecond(speedTicks) {
 // Damage of one player bullet (Player.Fire).
 export function bulletDamage(level, bonusDamage) {
   return Math.floor(Math.sqrt(level) * 5) + bonusDamage + baseDamageAt(level);
+}
+
+// Rolled damage per shot: the stat is the max, the dice shave up to half
+// (integer in [ceil(max/2), max]). rand is injectable for tests.
+export function rollDamage(maxDamage, rand = Math.random) {
+  const lo = Math.ceil(maxDamage / 2);
+  return maxDamage - Math.floor(rand() * (maxDamage - lo + 1));
 }
 
 // Seconds between shots given owned fire-rate multipliers (Player.getFiringSpeed).

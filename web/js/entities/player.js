@@ -11,6 +11,7 @@ import {
   fireInterval,
   maxHealthAt,
   rangeAt,
+  rollDamage,
   speedPxPerSecond,
   xpForNextLevel,
   xpGain,
@@ -275,7 +276,8 @@ export class Player {
       angle,
       speed: this.shotSpeed(),
       range: this.shotRange(),
-      damage: this.shotDamage(),
+      // Rolled per shot: the stat is the max, the dice shave up to half.
+      damage: rollDamage(this.shotDamage()),
       isPlayer: true,
       texture: tier === 3 ? 'bullet-player-3' : tier === 2 ? 'bullet-player-2' : 'bullet-player',
     });

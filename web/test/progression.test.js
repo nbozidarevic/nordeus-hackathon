@@ -10,6 +10,7 @@ import {
   fireInterval,
   maxHealthAt,
   rangeAt,
+  rollDamage,
   speedPxPerSecond,
   xpForNextLevel,
   xpGain,
@@ -35,9 +36,9 @@ describe('progression (ported from Player.cs)', () => {
     assert.equal(maxHealthAt(5), 245);
   });
 
-  it('grows range with sqrt(level) on a 200 base (rebalanced x2 reach)', () => {
-    assert.equal(rangeAt(1), 226);
-    assert.equal(rangeAt(10), 284);
+  it('grows range with sqrt(level) on a 175 base (trimmed from 200)', () => {
+    assert.equal(rangeAt(1), 201);
+    assert.equal(rangeAt(10), 259);
   });
 
   it('runs at 200 px/s base speed, 333 with boots', () => {
@@ -48,6 +49,17 @@ describe('progression (ported from Player.cs)', () => {
   it('deals sqrt-scaling bullet damage plus bonuses', () => {
     assert.equal(bulletDamage(1, 0), 9);
     assert.equal(bulletDamage(4, 11), 28);
+  });
+
+  it('rolls each shot between half (rounded up) and the max', () => {
+    assert.equal(rollDamage(9, () => 0), 9);
+    assert.equal(rollDamage(9, () => 0.99999), 5);
+    assert.equal(rollDamage(28, () => 0), 28);
+    assert.equal(rollDamage(28, () => 0.99999), 14);
+    for (let i = 0; i < 200; i++) {
+      const r = rollDamage(9);
+      assert.ok(Number.isInteger(r) && r >= 5 && r <= 9);
+    }
   });
 
   it('halves the fire interval with the Booster', () => {
