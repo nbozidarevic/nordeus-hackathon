@@ -35,9 +35,9 @@ describe('progression (ported from Player.cs)', () => {
     assert.equal(maxHealthAt(5), 245);
   });
 
-  it('grows range with sqrt(level)', () => {
-    assert.equal(rangeAt(1), 126);
-    assert.equal(rangeAt(10), 184);
+  it('grows range with sqrt(level) on a 200 base (rebalanced x2 reach)', () => {
+    assert.equal(rangeAt(1), 226);
+    assert.equal(rangeAt(10), 284);
   });
 
   it('runs at 200 px/s base speed, 333 with boots', () => {

@@ -19,9 +19,12 @@ export function baseDamageAt(level) {
   return level + 3;
 }
 
-// Shot range in px at a level, before item bonuses (Player.UpdateRange).
+// Shot range in px at a level, before item bonuses. Same sqrt growth as
+// Player.UpdateRange, but the base is 200 instead of 100: the original
+// 126px fizzle reads as broken shots at 720p (enemies engage far beyond
+// it), so the remake doubles the reach (documented rebalance).
 export function rangeAt(level) {
-  return Math.floor(Math.sqrt(level * 0.8) * 30) + 100;
+  return Math.floor(Math.sqrt(level * 0.8) * 30) + 200;
 }
 
 // Max HP at a level: 100 base + 29 per level-up, incl. the first (Player ctor).
