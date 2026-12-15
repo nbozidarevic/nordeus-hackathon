@@ -241,8 +241,11 @@ export class CreepManager {
       if (nowSeconds - creep.lastHit >= HEALTH_BAR_SECONDS) continue;
       const w = creep.cfg.size;
       const frac = Math.max(0, creep.health / creep.maxHealth);
-      const x = creep.x - w / 2;
-      const y = creep.y - creep.cfg.size / 2 - 10;
+      // Fresh body, not the one-step-stale sprite (bars trail + pop on
+      // turns otherwise — same staleness as the wall resolves above).
+      const at = bodyCenter(creep.body) ?? creep;
+      const x = at.x - w / 2;
+      const y = at.y - creep.cfg.size / 2 - 10;
       gfx.fillStyle(HP_BAR.frame, 1);
       gfx.fillRect(x, y, w, 7);
       gfx.fillStyle(frac > 0.2 ? HP_BAR.green : HP_BAR.red, 1);

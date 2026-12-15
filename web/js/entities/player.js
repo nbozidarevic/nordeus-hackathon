@@ -98,7 +98,8 @@ export class Player {
   syncRangeRing() {
     if (!this.rangeRing) return;
     const d = (this.shotRange() + 50) * 2;
-    this.rangeRing.setPosition(this.sprite.x, this.sprite.y - this.eyeDy());
+    const c = this.shipCenter();
+    this.rangeRing.setPosition(c.x, c.y);
     this.rangeRing.setDisplaySize(d, d);
   }
 
@@ -156,6 +157,14 @@ export class Player {
   // centered sprites; 8px for the ship's (0.5, 0.66) eye origin.
   eyeDy() {
     return (this.sprite.originY - 0.5) * this.sprite.height;
+  }
+
+  // Fresh frame center for followers (bars, ring, level-up text). Sprites
+  // are one step stale in scene.update (they sync in postUpdate), so
+  // followers pinned to sprite.x trail the render by a frame and pop on
+  // every direction change; the body already stepped this frame.
+  shipCenter() {
+    return bodyCenter(this.sprite.body) ?? { x: this.sprite.x, y: this.sprite.y - this.eyeDy() };
   }
 
   // Bullet tier from Player.Fire: tier 2 at level 5, tier 3 at level 10 or
@@ -226,17 +235,21 @@ export class Player {
       this.fire(world.x, world.y);
     }
 
-    // Range ring + health bar follow the ship.
+    // Range ring + health bar follow the ship (fresh center, not the
+    // one-step-stale sprite — see shipCenter).
     this.syncRangeRing();
     const frac = Math.max(0, this.health / this.maxHealth);
-    this.barBg.setPosition(this.sprite.x, this.sprite.y - 40);
-    this.barRed.setPosition(this.sprite.x, this.sprite.y - 40);
-    this.barGreen.setPosition(this.sprite.x - 24, this.sprite.y - 40);
+    const c = this.shipCenter();
+    const ex = c.x;
+    const ey = c.y + this.eyeDy();
+    this.barBg.setPosition(ex, ey - 40);
+    this.barRed.setPosition(ex, ey - 40);
+    this.barGreen.setPosition(ex - 24, ey - 40);
     this.barGreen.setScale(frac, 1);
 
     if (this.levelUpText.visible) {
       this.levelUpTimer += dt;
-      this.levelUpText.setPosition(this.sprite.x + 65, this.sprite.y + 15);
+      this.levelUpText.setPosition(ex + 65, ey + 15);
       if (this.levelUpTimer > LEVEL_UP_SECONDS) {
         this.levelUpText.setVisible(false);
         this.levelUpTimer = 0;
