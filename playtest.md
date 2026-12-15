@@ -31,3 +31,23 @@ audible quality unverified headless — needs a human listen on Pages.
 Known non-blockers: creep art is the authentic (dark) 2012 sheets;
 minimap is a faithful tiny render; no mobile touch controls yet (v1
 is desktop-first per direction).
+
+## 2026-12-14 — critic round + win-path verification
+
+A fresh critic played both modes with real input and scored the build
+4/10 overall, finding a crash-on-first-kill (`Juice.hitStop` field
+shadowed its own method — my bots never got a kill, so I never saw it),
+an unsurvivable quest opening, and misattributed death hints, plus 8
+polish items. All fixed and verified:
+- Blocker fixed: renamed to `hitStopState`; kills, XP, level-ups, gold,
+  barracks destruction, and 100-creep cap all verified live, 0 errors.
+- Quest holds its first wave 10s (rush keeps the instant onslaught).
+- Enemy bullets carry their source (`tower-shot` vs `creep-shot`);
+  hints name the true cause (screenshot-verified both).
+- Blade kills now end the run (foolproof per-frame death check).
+- Polish: solid buildings, E-key shop, readable item names, styled XP
+  bar, shop affordability + no wasted potions, tutorial yields to
+  overlays, pause volume steppers, fixed deep-link menu loop.
+- Full quest arc verified in-browser on a scratch copy (aimbot probe,
+  never committed): 4 guardians → main vulnerable → VICTORY screen,
+  0 errors. 80/80 `npm test` green. Payload 2.6MB, 60 FPS locked.
