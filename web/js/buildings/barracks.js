@@ -1,6 +1,7 @@
 import { mainBarracksVulnerable } from '../logic/modes.js';
 import { HEALTH_BAR_SECONDS } from '../entities/creeps.js';
 import { BARRACK_SIZE, MAIN_BARRACK_SIZE, SPAWN_INTERVAL_S } from '../logic/waves.js';
+import { HP_BAR } from '../fx/colors.js';
 
 // Enemy barracks: static arcade-physics bodies with HP that spawn a creep
 // wave every 15s via an injected callback the scene provides.
@@ -49,6 +50,7 @@ export class Barracks {
         body = scene.add.rectangle(cx, cy, size, size, 0x7a1f24);
         body.setStrokeStyle(8, b.main ? 0xf4f1ea : 0x0b0b0d);
       }
+      body.setDepth(6); // InGameScreen order: buildings above shots, below creeps
       this.group.add(body);
       if (body.body) body.body.updateFromGameObject?.();
       this.list.push({
@@ -92,8 +94,8 @@ export class Barracks {
       const x = b.cx - b.size / 2;
       const y = b.cy - b.size / 2 - 14;
       const frac = b.hp / b.maxHp;
-      gfx.fillStyle(0x0b0b0d, 1).fillRect(x, y, b.size, 7);
-      gfx.fillStyle(frac > 0.2 ? 0x46c93a : 0xc9333b, 1);
+      gfx.fillStyle(HP_BAR.frame, 1).fillRect(x, y, b.size, 7);
+      gfx.fillStyle(frac > 0.2 ? HP_BAR.green : HP_BAR.red, 1);
       gfx.fillRect(x + 1, y + 1, (b.size - 2) * frac, 5);
     }
   }

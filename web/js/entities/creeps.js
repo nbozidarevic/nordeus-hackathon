@@ -6,6 +6,7 @@
 import { CONTROL_POINTS, CONTROL_POINT_RADIUS, PATHS, pingPong } from '../logic/paths.js';
 import { bodyCenter, circleHitsWall, syncBodyToSprite } from '../logic/collision.js';
 import { DEFAULT_ENEMY_DAMAGE, DEFAULT_ENEMY_RANGE } from './projectiles.js';
+import { HP_BAR } from '../fx/colors.js';
 
 export const MAX_CREEPS = 100; // InGameScreen.MaxNumberOfCreeps
 export const CREEP_BASE_DAMAGE = 3; // Unit default; added to hits taken (Unit.hit)
@@ -181,7 +182,7 @@ export class CreepManager {
         this.scene.physics.moveTo(creep, next.x, next.y, speed);
       }
 
-      if (creep.creepType === 'blade') creep.rotation += dt * 9; // spinning saw
+      // No code spin: the blade-idle sheet's 30 frames ARE the spin sequence.
     }
 
     this.drawHealthBars(timeSeconds);
@@ -242,9 +243,9 @@ export class CreepManager {
       const frac = Math.max(0, creep.health / creep.maxHealth);
       const x = creep.x - w / 2;
       const y = creep.y - creep.cfg.size / 2 - 10;
-      gfx.fillStyle(0x0b0b0d, 1);
+      gfx.fillStyle(HP_BAR.frame, 1);
       gfx.fillRect(x, y, w, 7);
-      gfx.fillStyle(frac > 0.2 ? 0x46c93a : 0xc9333b, 1);
+      gfx.fillStyle(frac > 0.2 ? HP_BAR.green : HP_BAR.red, 1);
       gfx.fillRect(x + 1, y + 1, (w - 2) * frac, 5);
     }
   }

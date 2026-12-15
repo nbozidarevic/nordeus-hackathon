@@ -17,6 +17,7 @@ import {
 } from '../logic/progression.js';
 import { bonusOf, itemByKey } from '../logic/shop.js';
 import { playPlayerFire, stopToIdle } from '../fx/anims.js';
+import { HP_BAR } from '../fx/colors.js';
 import { UI_SCALE } from '../display.js';
 import { bodyCenter, slideMove, syncBodyToSprite } from '../logic/collision.js';
 
@@ -63,9 +64,9 @@ export class Player {
     this.firingShown = false;
 
     // Floating health bar: black frame, red underlay, green fill.
-    this.barBg = scene.add.rectangle(x, y - 40, 52, 7, 0x0b0b0d).setDepth(11);
-    this.barRed = scene.add.rectangle(x, y - 40, 50, 5, 0xc9333b).setDepth(12);
-    this.barGreen = scene.add.rectangle(x, y - 40, 50, 5, 0x46c93a).setDepth(13);
+    this.barBg = scene.add.rectangle(x, y - 40, 50, 7, HP_BAR.frame).setDepth(11);
+    this.barRed = scene.add.rectangle(x, y - 40, 48, 5, HP_BAR.red).setDepth(12);
+    this.barGreen = scene.add.rectangle(x, y - 40, 48, 5, HP_BAR.green).setDepth(13);
 
     this.levelUpText = scene.add
       .text(x + 65, y + 15, 'LEVEL UP!!!', {
@@ -87,12 +88,13 @@ export class Player {
     this.syncRangeRing();
   }
 
-  // Keep the ring centered on the ship and sized to the current range
-  // stat (it grows with levels and Goggles).
+  // Keep the ring centered on the ship's frame center (Map.cs anchors on
+  // drawVector + Width/2, not the eye) and sized to the current range stat
+  // (it grows with levels and Goggles).
   syncRangeRing() {
     if (!this.rangeRing) return;
     const d = (this.shotRange() + 50) * 2;
-    this.rangeRing.setPosition(this.sprite.x, this.sprite.y);
+    this.rangeRing.setPosition(this.sprite.x, this.sprite.y - this.eyeDy());
     this.rangeRing.setDisplaySize(d, d);
   }
 
@@ -202,8 +204,8 @@ export class Player {
     const frac = Math.max(0, this.health / this.maxHealth);
     this.barBg.setPosition(this.sprite.x, this.sprite.y - 40);
     this.barRed.setPosition(this.sprite.x, this.sprite.y - 40);
-    this.barGreen.setPosition(this.sprite.x - (50 * (1 - frac)) / 2, this.sprite.y - 40);
-    this.barGreen.width = 50 * frac;
+    this.barGreen.setPosition(this.sprite.x - (48 * (1 - frac)) / 2, this.sprite.y - 40);
+    this.barGreen.width = 48 * frac;
 
     if (this.levelUpText.visible) {
       this.levelUpTimer += dt;

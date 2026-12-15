@@ -157,7 +157,7 @@ export class GameScene extends Phaser.Scene {
     this.tutorial = new Tutorial({ scene: this });
     this.pause = new PauseMenu({
       scene: this,
-      onQuit: () => this.scene.start('boot'),
+      onQuit: () => this.scene.start('menu'),
       getMuted: () => this.mixer.muted,
       toggleMute: () => this.mixer.toggleMute(),
       closeShop: () => this.shop.close(),
@@ -330,17 +330,12 @@ export class GameScene extends Phaser.Scene {
   refreshHud() {
     this.hud.update({
       health: this.player.health,
-      maxHealth: this.player.maxHealth,
       level: this.player.level,
-      mode: this.modeKey,
-      guardiansAlive: this.towers.guardiansAlive,
-      guardiansTotal: 4,
-      barracksAlive: this.barracks.alive,
       money: this.player.money,
       xp: this.player.experience,
       xpNext: this.player.nextLevel,
       owned: this.player.owned,
-      // StatsBar.cs readouts: base+bonus damage, numeric exp/next.
+      // StatsBar.cs damage readout: base+bonus, bare.
       damage: `${baseDamageAt(this.player.level)}+${bonusOf(this.player.owned, 'dmgIncrement')}`,
     });
     const isLowHp = this.player.health / this.player.maxHealth < LOW_HP_FRACTION;
@@ -351,12 +346,8 @@ export class GameScene extends Phaser.Scene {
       playerY: this.player.y,
       worldW: WORLD_WIDTH,
       worldH: WORLD_HEIGHT,
-      camX: this.cameras.main.scrollX,
-      camY: this.cameras.main.scrollY,
-      viewW: 1280,
-      viewH: 720,
-      towers: this.towers.list.filter((t) => t.hp > 0).map((t) => ({ x: t.cx, y: t.cy })),
-      barracks: this.barracks.list.filter((b) => b.hp > 0).map((b) => ({ x: b.cx, y: b.cy })),
+      towers: this.towers.list.filter((t) => t.hp > 0).map((t) => ({ x: t.cx, y: t.cy, size: t.size })),
+      barracks: this.barracks.list.filter((b) => b.hp > 0).map((b) => ({ x: b.cx, y: b.cy, size: b.size })),
       creepGroup: this.creeps.group,
     });
   }

@@ -51,3 +51,32 @@ polish items. All fixed and verified:
 - Full quest arc verified in-browser on a scratch copy (aimbot probe,
   never committed): 4 guardians → main vulnerable → VICTORY screen,
   0 errors. 80/80 `npm test` green. Payload 2.6MB, 60 FPS locked.
+
+## 2026-12-14 — fidelity pass vs 2013 Draw methods + gameplay video
+
+Diffed every original `Draw` against the remake and a 2013 gameplay
+frame (YouTube thumbnail). The remake now matches the shipped look:
+- Screens on original art: SEE SAW logo splash (3s, click skips),
+  main-menu art with LEFT/RIGHT-click mode pick, congrats/game-over
+  art on end screens (stats + retry kept underneath).
+- HUD is the original bottom strip: info-bar.png labels + white
+  HP/XP/LEVEL/DAMAGE/MONEY values + owned item icons. The top HP bar,
+  objective header, and graphical XP bar are gone (the original never
+  had them; the tutorial still states the objective).
+- Minimap is the original 220x220 art bottom-left (black for rush):
+  blue tower / pink barracks footprint rects, red creep 3x3, green
+  player 3x3, no viewport rect.
+- Shop is the original shop.png (quirks included: HELP POTION, 1880$,
+  NECKLACE) with dimmed unaffordable/owned cells; no pause while
+  shopping, like the original.
+- World-space HP bars use the exact Chocolate-tinted fills (dark
+  olive/red on black); buildings draw above shots, below creeps;
+  range ring centers on the frame center; blade spin comes from the
+  30-frame sheet alone (redundant code rotation removed).
+- Kept kindnesses: shop stays open on failed buys (with reason), no
+  potion sale at full HP, low-HP vignette, R retry + Space/Esc menu
+  on end screens, pause overlay, tutorial, ?mode= links.
+
+Verified: logo/menu/shop/HUD-strip/end/rush screenshots against the
+video frame, menu L/R click routing, 0 console errors, 89/89
+`npm test` green.

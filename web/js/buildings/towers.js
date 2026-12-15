@@ -1,6 +1,7 @@
 import { TOWER_FIRE_INTERVAL_S, TOWER_RANGE_PX, TOWER_SIZE } from '../logic/waves.js';
 import { HEALTH_BAR_SECONDS } from '../entities/creeps.js';
 import { PLAYER_TOPLEFT_OFFSET } from '../entities/player.js';
+import { HP_BAR } from '../fx/colors.js';
 
 // Enemy towers: static arcade-physics bodies that shoot the player when in
 // range. Firing cadence/range come from logic/waves.js (Tower.cs port).
@@ -41,10 +42,12 @@ export class Towers {
       }
       this.group.add(body);
       if (body.body) body.body.updateFromGameObject?.();
+      body.setDepth(6); // InGameScreen order: buildings above shots, below creeps
       this.list.push({
         sprite: body,
         hp: t.hp,
         maxHp: t.hp,
+        size: TOWER_SIZE,
         guardian: !!t.guardian,
         fireTimer: 0,
         lastHitAt: -99,
@@ -86,8 +89,8 @@ export class Towers {
       const x = t.cx - TOWER_SIZE / 2;
       const y = t.cy - TOWER_SIZE / 2 - 14;
       const frac = t.hp / t.maxHp;
-      gfx.fillStyle(0x0b0b0d, 1).fillRect(x, y, TOWER_SIZE, 7);
-      gfx.fillStyle(frac > 0.2 ? 0x46c93a : 0xc9333b, 1);
+      gfx.fillStyle(HP_BAR.frame, 1).fillRect(x, y, TOWER_SIZE, 7);
+      gfx.fillStyle(frac > 0.2 ? HP_BAR.green : HP_BAR.red, 1);
       gfx.fillRect(x + 1, y + 1, (TOWER_SIZE - 2) * frac, 5);
     }
   }
