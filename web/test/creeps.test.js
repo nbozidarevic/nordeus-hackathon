@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { CREEP_HEALTH, creepHealthAt, detourAngle } from '../js/entities/creeps.js';
+import { CREEP_HEALTH, creepHealthAt, creepSpeedMult, detourAngle } from '../js/entities/creeps.js';
 
 // 16x16 stub grid, 16px cells. Wall column cx=5 plus wall rows from `rows`
 // across cx 0..7 (a thick wall face to grind against).
@@ -23,6 +23,23 @@ describe('creeps (ported from Creep.cs)', () => {
     assert.equal(creepHealthAt(60), 110);
     assert.equal(creepHealthAt(300), 150);
     assert.equal(creepHealthAt(-5), 100);
+  });
+
+  it('adds +15 HP per player level (half the +29 heroes gain)', () => {
+    assert.equal(creepHealthAt(0, 1), 100);
+    assert.equal(creepHealthAt(0, 5), 160);
+    assert.equal(creepHealthAt(120, 10), 100 + 20 + 135);
+    assert.equal(creepHealthAt(0, 0), 100);
+  });
+
+  it('scales move speed +2%/level up to +30%', () => {
+    const close = (v, e) => assert.ok(Math.abs(v - e) < 1e-9, `${v} ≈ ${e}`);
+    close(creepSpeedMult(), 1);
+    close(creepSpeedMult(1), 1);
+    close(creepSpeedMult(10), 1.18);
+    close(creepSpeedMult(16), 1.3);
+    close(creepSpeedMult(99), 1.3);
+    close(creepSpeedMult(0), 1);
   });
 
   it('detours perpendicular toward the open side', () => {

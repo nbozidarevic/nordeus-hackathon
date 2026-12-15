@@ -5,7 +5,7 @@
 
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/paths.js';
 import { UI_SCALE, uiRootPos } from '../display.js';
-import { CREEP_TYPES, creepHealthAt } from '../entities/creeps.js';
+import { CREEP_TYPES, creepHealthAt, creepSpeedMult } from '../entities/creeps.js';
 import { circleHitsWall, makeWallGrid } from '../logic/collision.js';
 import { baseDamageAt } from '../logic/progression.js';
 import { bonusOf } from '../logic/shop.js';
@@ -275,21 +275,25 @@ export class GameScene extends Phaser.Scene {
 
   // One barrack wave: up to 7 creeps scattered around the barrack center,
   // types and paths rotating like Barrack.SpawnCreeps. Size and health ramp
-  // gently with run time (remake difficulty — see waveSizeAt/creepHealthAt).
+  // gently with run time (remake difficulty — see waveSizeAt/creepHealthAt);
+  // in rush, health and speed also scale with the player level at about
+  // half the player's own growth (quest balance stays fixed).
   // Budget caps this wave's fair share of free cap slots (Barracks splits
   // them across every firing barrack so none starves once capped).
   spawnWave(barrack, budget = Infinity) {
     if (!shouldSpawn(this.creeps.aliveCount())) return;
     const elapsed = this.runState?.runTimeSeconds() ?? 0;
     const count = Math.min(spawnableCount(this.creeps.aliveCount(), waveSizeAt(elapsed)), budget);
-    const hp = creepHealthAt(elapsed);
+    const level = this.isRush ? this.player.level : 1;
+    const hp = creepHealthAt(elapsed, level);
+    const speedMult = this.isRush ? creepSpeedMult(level) : 1;
     const { start, count: pathCount } = barrack.pathGroup ?? pathGroupFor(this.modeKey, 0);
     for (let i = 0; i < count; i++) {
       const type = creepTypeFor(i);
       const position = this.scatterPosition(barrack.cx, barrack.cy, CREEP_TYPES[type].size / 2);
       if (!position) continue;
       const pathIndex = this.isRush ? 0 : start + (i % pathCount);
-      const creep = this.creeps.spawn(type, position.x, position.y, pathIndex, hp);
+      const creep = this.creeps.spawn(type, position.x, position.y, pathIndex, hp, speedMult);
       if (creep) playIdle(creep, type);
     }
   }

@@ -23,10 +23,21 @@ export const CREEP_AGGRO_RANGE = 500; // quest chase radius in Creep.Update
 export const CREEP_CONTACT_RANGE = 50; // fCollisionWithPlayer stops movement
 export const HEALTH_BAR_SECONDS = 5; // shouldDrawHealth window after a hit
 
-// Gentle time ramp (remake difficulty): +10 HP per minute of run time,
-// so the onslaught thickens as the run wears on. Pure for tests.
-export function creepHealthAt(elapsedSeconds) {
-  return CREEP_HEALTH + Math.floor(Math.max(0, elapsedSeconds) / 60) * 10;
+// Rush scaling (remake difficulty): +10 HP per minute of run time plus
+// +15 per player level — half the player's own +29/level, so the player
+// still outpaces the pack but the pack doesn't fall over. Pure for tests.
+export function creepHealthAt(elapsedSeconds, playerLevel = 1) {
+  return (
+    CREEP_HEALTH +
+    Math.floor(Math.max(0, elapsedSeconds) / 60) * 10 +
+    Math.max(0, playerLevel - 1) * 15
+  );
+}
+
+// Rush speed scaling: +2% move speed per player level, capped at +30%.
+// Small on purpose — speed is the most frustrating stat to chase.
+export function creepSpeedMult(playerLevel = 1) {
+  return Math.min(1.3, 1 + Math.max(0, playerLevel - 1) * 0.02);
 }
 
 // Unstick steering: a heading perpendicular to `desired` whose first step
@@ -103,7 +114,7 @@ export class CreepManager {
   }
 
   // The barracks agent calls this; honours the 100-creep cap by refusing.
-  spawn(type, x, y, pathIndex = 0, health = CREEP_HEALTH) {
+  spawn(type, x, y, pathIndex = 0, health = CREEP_HEALTH, speedMult = 1) {
     const cfg = CREEP_TYPES[type];
     if (!cfg) return null;
     const path = PATHS[pathIndex] ?? PATHS[0];
@@ -127,6 +138,7 @@ export class CreepManager {
     creep.preY = y;
     creep.health = health;
     creep.maxHealth = health;
+    creep.speedMult = speedMult;
     creep.fireTimer = Math.random() * cfg.fireDelay;
     creep.lastHit = -100;
     creep.creepRef = this;
@@ -203,7 +215,7 @@ export class CreepManager {
     for (const creep of this.group.getChildren()) {
       if (!creep.active) continue;
       const cfg = creep.cfg;
-      const speed = cfg.speed * PX_PER_SECOND_PER_FRAME_PX;
+      const speed = cfg.speed * PX_PER_SECOND_PER_FRAME_PX * (creep.speedMult ?? 1);
       const distToPlayer = Math.hypot(px - creep.x, py - creep.y);
 
       // Attack: the timer resets every interval even out of range
