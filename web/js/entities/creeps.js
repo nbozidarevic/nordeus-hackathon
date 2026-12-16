@@ -22,6 +22,9 @@ export const CREEP_DROP_MONEY = 93; // Unit default
 export const CREEP_AGGRO_RANGE = 500; // quest chase radius in Creep.Update
 export const CREEP_CONTACT_RANGE = 50; // fCollisionWithPlayer stops movement
 export const HEALTH_BAR_SECONDS = 5; // shouldDrawHealth window after a hit
+// Separation weight: neighbor push vs the chase heading (unit vector).
+// Spreads a stacked pack into a ring without stalling the approach.
+export const SEPARATION_WEIGHT = 0.6;
 
 // Rush scaling (remake difficulty): +10 HP per minute of run time plus
 // +15 per player level — half the player's own +29/level, so the player
@@ -38,6 +41,27 @@ export function creepHealthAt(elapsedSeconds, playerLevel = 1) {
 // Small on purpose — speed is the most frustrating stat to chase.
 export function creepSpeedMult(playerLevel = 1) {
   return Math.min(1.3, 1 + Math.max(0, playerLevel - 1) * 0.02);
+}
+
+// Separation steering: push away from neighbors within `radius`, weighted
+// by closeness (1 at contact, 0 at the rim). Keeps the pack from stacking
+// on one pixel when every creep chases the same point. Pure for tests.
+export function separationAt(x, y, others, radius) {
+  let px = 0;
+  let py = 0;
+  if (!(radius > 0)) return { x: 0, y: 0 };
+  const r2 = radius * radius;
+  for (const o of others) {
+    const dx = x - o.x;
+    const dy = y - o.y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 >= r2 || d2 < 0.0001) continue;
+    const d = Math.sqrt(d2);
+    const w = (1 - d / radius) / d;
+    px += dx * w;
+    py += dy * w;
+  }
+  return { x: px, y: py };
 }
 
 // Unstick steering: a heading perpendicular to `desired` whose first step
@@ -211,6 +235,11 @@ export class CreepManager {
     const px = player?.x ?? 0;
     const py = player?.y ?? 0;
     const playerAlive = player?.alive ?? false;
+    // Neighbor positions, collected once for separation steering.
+    const bodies = this.group
+      .getChildren()
+      .filter((c) => c.active)
+      .map((c) => ({ x: c.x, y: c.y }));
 
     for (const creep of this.group.getChildren()) {
       if (!creep.active) continue;
@@ -267,8 +296,9 @@ export class CreepManager {
         creep.lastD = d;
         if (creep.stuckTimer > 0.75) {
           // Side persists across triggers (wall-following commits to one
-          // way around); alternating would oscillate in place. detourAngle
-          // itself falls through to the other side when preferred is shut.
+          // way around); flipping it each time would oscillate in place.
+          // detourAngle itself falls through to the other side when the
+          // preferred one is shut.
           const det = detourAngle(this.grid, creep.x, creep.y, desired, cfg.size / 2, creep.detourSide);
           creep.stuckTimer = 0;
           if (det !== null) {
@@ -278,12 +308,12 @@ export class CreepManager {
         }
       }
       const aim = creep.detourUntil >= 0 ? creep.detourAngle : desired;
-      this.scene.physics.moveTo(
-        creep,
-        creep.x + Math.cos(aim) * 100,
-        creep.y + Math.sin(aim) * 100,
-        speed
-      );
+      // Separation: blend a push away from close neighbors into the aim
+      // so the pack rings the target instead of stacking on one pixel.
+      const sep = separationAt(creep.x, creep.y, bodies, cfg.size);
+      const ax = Math.cos(aim) + sep.x * SEPARATION_WEIGHT;
+      const ay = Math.sin(aim) + sep.y * SEPARATION_WEIGHT;
+      this.scene.physics.moveTo(creep, creep.x + ax * 100, creep.y + ay * 100, speed);
 
       // No code spin: the blade-idle sheet's 30 frames ARE the spin sequence.
     }

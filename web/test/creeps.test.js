@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { CREEP_HEALTH, creepHealthAt, creepSpeedMult, detourAngle } from '../js/entities/creeps.js';
+import { CREEP_HEALTH, creepHealthAt, creepSpeedMult, detourAngle, separationAt } from '../js/entities/creeps.js';
 
 // 16x16 stub grid, 16px cells. Wall column cx=5 plus wall rows from `rows`
 // across cx 0..7 (a thick wall face to grind against).
@@ -59,5 +59,25 @@ describe('creeps (ported from Creep.cs)', () => {
     // Hemmed in on all four probes: no detour.
     assert.equal(detourAngle(stubGrid([3, 5, 10, 13]), 40, 128, 0, 5, 1), null);
     assert.equal(detourAngle(stubGrid([3, 5, 10, 13]), 40, 128, 0, 5, -1), null);
+  });
+
+  it('separates away from close neighbors, weighted by closeness', () => {
+    const close = (v, e) => assert.ok(Math.abs(v - e) < 1e-9, `${v} ≈ ${e}`);
+    // One neighbor 10px east: push is due west with weight 1 - 10/40.
+    const p = separationAt(0, 0, [{ x: 10, y: 0 }], 40);
+    close(p.x, -0.75);
+    close(p.y, 0);
+    // Symmetric pair cancels out.
+    const q = separationAt(0, 0, [{ x: 10, y: 0 }, { x: -10, y: 0 }], 40);
+    close(q.x, 0);
+    close(q.y, 0);
+    // Beyond the radius: nothing.
+    const r = separationAt(0, 0, [{ x: 40, y: 0 }, { x: 100, y: 0 }], 40);
+    assert.equal(r.x, 0);
+    assert.equal(r.y, 0);
+    // Self (exact overlap) skipped, not NaN.
+    const s = separationAt(5, 5, [{ x: 5, y: 5 }], 40);
+    assert.equal(s.x, 0);
+    assert.equal(s.y, 0);
   });
 });
