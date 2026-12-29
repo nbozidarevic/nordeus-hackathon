@@ -32,7 +32,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('logo', 'assets/sprites/logo.png');
     this.load.image('congrats', 'assets/sprites/congrats.png');
     this.load.image('game-over', 'assets/sprites/game-over.png');
-    // Original 2013 animation sheets (animated in-game via fx/anims.js).
+    // Original 2012 animation sheets (animated in-game via fx/anims.js).
     this.load.spritesheet('player', 'assets/sprites/player_sprite.png', { frameWidth: 50, frameHeight: 50 });
     this.load.spritesheet('creep-fourway', 'assets/sprites/4way-sprite.png', { frameWidth: 50, frameHeight: 50 });
     this.load.spritesheet('creep-cloud', 'assets/sprites/cloud-sprite.png', { frameWidth: 70, frameHeight: 70 });

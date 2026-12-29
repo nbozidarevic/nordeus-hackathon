@@ -1,6 +1,6 @@
 // Shared world-space HP bar colors. The original draws 1x1 Black / Red /
 // LimeGreen textures through a Color.Chocolate (210,105,30) tint, which
-// multiplies to these exact shipped values (verified against the 2013
+// multiplies to these exact shipped values (verified against the 2012
 // gameplay video: dark olive fill, deep red low-HP fill, black frame).
 export const HP_BAR = {
   frame: 0x000000,

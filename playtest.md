@@ -28,7 +28,7 @@ Audio: WebAudio synth + 140 BPM sequencer verified error-free and
 wiring-complete (shoot/hit/die/hurt/tower/explosion/shop/levelup/fanfare);
 audible quality unverified headless — needs a human listen on Pages.
 
-Known non-blockers: creep art is the authentic (dark) 2013 sheets;
+Known non-blockers: creep art is the authentic (dark) 2012 sheets;
 minimap is a faithful tiny render; no mobile touch controls yet (v1
 is desktop-first per direction).
 
@@ -52,9 +52,9 @@ polish items. All fixed and verified:
   never committed): 4 guardians → main vulnerable → VICTORY screen,
   0 errors. 80/80 `npm test` green. Payload 2.6MB, 60 FPS locked.
 
-## 2026-12-14 — fidelity pass vs 2013 Draw methods + gameplay video
+## 2026-12-14 — fidelity pass vs 2012 Draw methods + gameplay video
 
-Diffed every original `Draw` against the remake and a 2013 gameplay
+Diffed every original `Draw` against the remake and a 2012 gameplay
 frame (YouTube thumbnail). The remake now matches the shipped look:
 - Screens on original art: SEE SAW logo splash (3s, click skips),
   main-menu art with LEFT/RIGHT-click mode pick, congrats/game-over

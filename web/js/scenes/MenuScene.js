@@ -41,7 +41,7 @@ export class MenuScene extends Phaser.Scene {
       .text(
         640,
         660,
-        'Original 2013 team — code: Nenad Božidarević, Nikola Stojiljković, Dušan Zdravković · design: Nemanja Manjenčić',
+        'Original 2012 team — code: Nenad Božidarević, Nikola Stojiljković, Dušan Zdravković · design: Nemanja Manjenčić',
         { fontFamily: 'Inter, sans-serif', fontSize: '14px', color: '#8fa8bf', resolution: UI_SCALE }
       )
       .setOrigin(0.5);

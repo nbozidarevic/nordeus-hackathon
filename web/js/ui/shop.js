@@ -5,7 +5,7 @@ import { UI_SCALE, uiRootPos } from '../display.js';
 // buyItem. Position + scale follow Shop.cs (d = min(viewport)/1500, pinned
 // top-right over a 50% black underlay). The art's baked prices/names carry
 // the info — including its quirks ("HELP POTION", "1880$", "NECKLACE") —
-// exactly as shipped in 2013; the code prices (Shop.cs) rule at checkout.
+// exactly as shipped in 2012; the code prices (Shop.cs) rule at checkout.
 //
 // Two deliberate kindnesses vs the original: bought/unaffordable cells dim,
 // and failed buys keep the panel open with the reason (the original closed

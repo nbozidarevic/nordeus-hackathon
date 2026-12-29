@@ -1,6 +1,6 @@
 # Attribution — `web/assets/`
 
-## Original 2013 game art (code: Nenad Božidarević, Nikola Stojiljković, Dušan Zdravković; design: Nemanja Manjenčić)
+## Original 2012 game art (code: Nenad Božidarević, Nikola Stojiljković, Dušan Zdravković; design: Nemanja Manjenčić)
 
 Copied byte-identical from `original/HackathonContent/Assets/` (filenames unchanged):
 
